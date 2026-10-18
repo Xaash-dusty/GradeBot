@@ -3,32 +3,23 @@ from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 
-def start_menu(is_active=True):
+def start_menu():
     builder = InlineKeyboardBuilder()
 
-    if is_active:
-        builder.add(
-            InlineKeyboardButton(
-                text="Мои оценки",
-                callback_data="personal_menu",
-                style=ButtonStyle.SUCCESS,
-            )
+    builder.add(
+        InlineKeyboardButton(
+            text="Мои оценки",
+            callback_data="personal_menu",
+            style=ButtonStyle.SUCCESS,
         )
-        builder.add(
-            InlineKeyboardButton(
-                text="Четвертные оценки",
-                callback_data="personal_final",
-                style=ButtonStyle.SUCCESS,
-            )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Четвертные оценки",
+            callback_data="personal_final",
+            style=ButtonStyle.SUCCESS,
         )
-    else:
-        builder.add(
-            InlineKeyboardButton(
-                text="Активировать аккаунт",
-                callback_data="activation",
-                style=ButtonStyle.SUCCESS,
-            )
-        )
+    )
     builder.add(
         InlineKeyboardButton(
             text="Оценки класса",
@@ -56,24 +47,14 @@ def start_menu(is_active=True):
         )
     )
 
-    if is_active:
-        builder.adjust(2, 2, 1, 1)
-    else:
-        builder.adjust(1, 2, 1, 1)
+    builder.adjust(2, 2, 1, 1)
 
     return builder.as_markup()
 
 
-def profile_kb(is_active: bool, is_anon: bool):
+def profile_kb(is_anon: bool):
     builder = InlineKeyboardBuilder()
 
-    builder.add(
-        InlineKeyboardButton(
-            text=f"{'Деактивировать' if is_active else 'Активировать'} аккаунт",
-            callback_data=f"profile:{'deactivate' if is_active else 'activate'}",
-            style=ButtonStyle.DANGER if is_active else ButtonStyle.SUCCESS,
-        )
-    )
     builder.add(
         InlineKeyboardButton(
             text=f"{'Выключить' if is_anon else 'Включить'} анонимность",

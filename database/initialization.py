@@ -107,7 +107,6 @@ async def init_db(db: aiosqlite.Connection) -> None:
     telegram_id INTEGER NOT NULL UNIQUE,
     person_id INTEGER NOT NULL UNIQUE,
     creation_date TEXT NOT NULL DEFAULT (datetime('now')),
-    is_active INTEGER NOT NULL DEFAULT 1,
     is_anon INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (telegram_id) REFERENCES users (telegram_id) ON DELETE CASCADE,
     FOREIGN KEY (person_id) REFERENCES persons (person_id) ON DELETE CASCADE

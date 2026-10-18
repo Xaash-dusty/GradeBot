@@ -19,12 +19,13 @@ async def change_role(db: Connection, tg_id: int, new_role: str) -> None:
         row = await cursor.fetchone()
         if row is None:
             logger.warning(
-                f"При попытке изменить роль не удалось найти пользователя с {tg_id = }"
+                "При попытке изменить роль не удалось найти пользователя\n"
+                f"ID: {tg_id} | User: @{row['username']} | Name: {row['first_name']}"
             )
             return
         if not row["new_role_id"]:
             logger.warning(
-                f"При попытке изменить роль не удалось найти роль {new_role = }"
+                f"При попытке изменить роль не удалось найти роль {new_role}"
             )
             return
 
@@ -34,20 +35,22 @@ async def change_role(db: Connection, tg_id: int, new_role: str) -> None:
         )
         await db.commit()
         logger.info(
-            f"Роль пользователя изменена\n{row['first_name'] = }\t{row['username'] = }\t{row['old_role'] = }\t{new_role = }"
+            "Роль пользователя изменена\n"
+            f"ID: {tg_id} | User: {row['username']} | Name: {row['first_name']} | "
+            f"Old role: {row['old_role']} | New role: {new_role}"
         )
 
 
 async def ban_user(db: Connection, tg_id: int, cause: str | None) -> None:
     if cause is not None:
-        query = "INSERT OR IGNORE INTO bans (telegram_id, cause) VALUES (?, ?) RETURNING telegram_id AS tg_id, cause"
+        query = "INSERT OR IGNORE INTO bans (telegram_id, cause) VALUES (?, ?) RETURNING cause"
         params = (tg_id, cause)
     else:
-        query = "INSERT OR IGNORE INTO bans (telegram_id) VALUES (?) RETURNING telegram_id AS tg_id, cause"
+        query = "INSERT OR IGNORE INTO bans (telegram_id) VALUES (?) RETURNING cause"
         params = (tg_id,)
 
     async with db.execute(query, params) as cursor:
         row = await cursor.fetchone()
         if row is not None:
-            logger.info(f"Пользователь забанен\n{row['tg_id'] = }\t{row['cause'] = }")
+            logger.info(f"Пользователь забанен\nID: {tg_id} | Cause: {row['cause']}")
         await db.commit()

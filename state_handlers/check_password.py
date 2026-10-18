@@ -7,9 +7,9 @@ from aiogram.types import Message
 from aiosqlite import Connection
 
 from database.dnevnik_account import (
+    create_account,
     get_person_id_by_password,
     is_valid_person_id,
-    link_dnevnik,
 )
 
 logger = logging.getLogger(__name__)
@@ -33,27 +33,28 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
             "❌ Неверный пароль. Попробуй еще раз или напиши мне @Xaash_dusty"
         )
         logger.warning(
-            f"Пользователь ввел неверный пароль\n{tg_id = }\t{password = }\t{person_id = }"
-        )
-        return
-    # Хоть пароль и есть он может быть занят. Проверяем на всякий случай
-    if not await is_valid_person_id(db=db, person_id=person_id):
-        await message.answer(
-            "Произошла какая-то ошибка. Пользователь с таким паролем уже есть\n\nЗа помощью обратись ко мне @Xaash_dusty"
-        )
-        logger.error(
-            "Пользователь не смог войти с паролем, т.к. аккаунт с тами паролем уже занят\n"
-            f"{tg_id = }\t{person_id = }\t{password = }"
+            "Пользователь ввел неверный пароль\n"
+            f"Id: {tg_id} | Password: {password} | Person_id: {person_id}"
         )
         return
 
-    if await link_dnevnik(db=db, tg_id=tg_id, person_id=person_id):
+    if not await is_valid_person_id(db=db, person_id=person_id):
         await message.answer(
-            "Дневник успешно привязан, теперь ты можешь отслеживать свои оценки, сравнивать их с оценками одноклассников и многое другое\n\nДля более подробной инструкции /help"
+            "Произошла какая-то ошибка. Такой аккаунт уже существует\n\nЗа помощью обратись ко мне @Xaash_dusty"
+        )
+        logger.error(
+            "Пользователь не смог войти с паролем, т.к. такой person_id уже привязан к другому аккаунту\n"
+            f"Id: {tg_id} | Person_id: {person_id}"
+        )
+        return
+
+    if await create_account(db=db, tg_id=tg_id, person_id=person_id):
+        await message.answer(
+            "Аккаунт создан, теперь ты можешь отслеживать свои оценки, сравнивать их с оценками одноклассников и многое другое\n\nДля более подробной инструкции /help"
         )
     else:
         await message.answer(
-            "Не удалось привязать дневник. За помощью обратись ко мне @Xaash_dusty"
+            "Не удалось создать аккаунт. За помощью обратись ко мне @Xaash_dusty"
         )
     await state.clear()
 

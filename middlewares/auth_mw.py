@@ -23,30 +23,29 @@ class AuthMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         state: FSMContext = data.get("state")
-        status: str = data.get("status")
-
-        if not state:
-            return await handler(event, data)
-
+        has_acc: bool = data.get("has_acc")
         current_state = await state.get_state()
 
-        if current_state == AuthStates.waiting_for_password.state:
+        if (
+            not state
+            or has_acc
+            or current_state == AuthStates.waiting_for_password.state
+        ):
             return await handler(event, data)
 
-        if status == "None":
-            await state.set_state(AuthStates.waiting_for_password)
+        await state.set_state(AuthStates.waiting_for_password)
 
-            if isinstance(event, Message):
-                await event.answer(
-                    "У тебя нет аккаунта. Чтобы получить доступ к боту\n"
-                    "Введи пароль...\n\n"
-                    "Если у тебя нет пароля, обратись ко мне @Xaash_dusty"
-                )
-            elif isinstance(event, CallbackQuery):
-                await event.answer(
-                    "Доступ ограничен. Введи пароль в чате.", show_alert=True
-                )
+        logger.info(
+            f"Пользователь находится на этапе ввода пароля\nId: {user.id} User: {user.username} | Name: {user.first_name}"
+        )
 
-            return
-
-        return await handler(event, data)
+        if isinstance(event, Message):
+            await event.answer(
+                "У тебя нет аккаунта. Чтобы получить доступ к боту\n"
+                "Введи пароль...\n\n"
+                "Если у тебя нет пароля, обратись ко мне @Xaash_dusty"
+            )
+        elif isinstance(event, CallbackQuery):
+            await event.answer(
+                "Доступ ограничен. Введи пароль в чате.", show_alert=True
+            )

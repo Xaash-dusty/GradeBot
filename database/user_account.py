@@ -18,7 +18,7 @@ async def add_user(
         row = await cursor.fetchone()
         if row["registration_date"] == row["last_activity"]:
             logger.info(
-                f"Новый пользователь\n{tg_id = }\t{first_name = }\t{username = }"
+                f"Новый пользователь\nId: {tg_id} | User: {username} | Name: {first_name}"
             )
 
     async with db.execute(
@@ -28,19 +28,17 @@ async def add_user(
         row = await cursor.fetchone()
         if row is not None:
             logger.info(
-                f"Пользователю установлена новая роль\n{tg_id = }\t{first_name = }\t{username = }\t{row['role_id'] = }"
+                f"Пользователю установлена новая роль\nId: {tg_id} | User: {username} | Name: {first_name} | Role_id: {row['role_id']}"
             )
     await db.commit()
 
 
-async def get_account_status(db: Connection, tg_id: int) -> str:
+async def has_account(db: Connection, tg_id: int) -> bool:
     async with db.execute(
-        "SELECT is_active FROM user_accounts WHERE telegram_id = ? LIMIT 1", (tg_id,)
+        "SELECT 1 FROM user_accounts WHERE telegram_id = ? LIMIT 1", (tg_id,)
     ) as cursor:
         row = await cursor.fetchone()
-        if row is None:
-            return "None"
-        return "active" if row["is_active"] == 1 else "inactive"
+        return row is not None
 
 
 async def get_role(db: Connection, tg_id: int) -> str:

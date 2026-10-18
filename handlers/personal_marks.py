@@ -1,4 +1,3 @@
-import logging
 import math
 from datetime import datetime
 
@@ -12,7 +11,6 @@ from database.get_school_data import (
     get_user_marks,
     get_user_period_marks,
 )
-from filters.activity_filter import IsActiveFilter
 from keyboards.common_menus import back_kb
 from keyboards.personal_marks_kbs import (
     personal_final_kb,
@@ -22,11 +20,10 @@ from keyboards.personal_marks_kbs import (
 )
 
 router = Router()
-logger = logging.getLogger(__name__)
 
 
-@router.message(Command("my_menu"), IsActiveFilter())
-@router.callback_query(F.data == "personal_menu", IsActiveFilter())
+@router.message(Command("my_menu"))
+@router.callback_query(F.data == "personal_menu")
 async def cmd_my_menu(event: Message | CallbackQuery):
     is_message = isinstance(event, Message)
     # Можно наполнить сообщение объяснениями каждой кнопки каждого действия
@@ -38,8 +35,8 @@ async def cmd_my_menu(event: Message | CallbackQuery):
         await event.answer()
 
 
-@router.message(Command("my_marks"), IsActiveFilter())
-@router.callback_query(F.data == "personal_marks", IsActiveFilter())
+@router.message(Command("my_marks"))
+@router.callback_query(F.data == "personal_marks")
 async def cmd_my_marks(event: Message | CallbackQuery, db: Connection):
     is_message = isinstance(event, Message)
 
@@ -59,8 +56,8 @@ async def cmd_my_marks(event: Message | CallbackQuery, db: Connection):
         await event.answer()
 
 
-@router.message(Command("my_marks_table"), IsActiveFilter())
-@router.callback_query(F.data == "personal_marks_table", IsActiveFilter())
+@router.message(Command("my_marks_table"))
+@router.callback_query(F.data == "personal_marks_table")
 async def cmd_my_marks_table(event: Message | CallbackQuery, db: Connection):
     is_message = isinstance(event, Message)
 
@@ -124,8 +121,8 @@ def get_count_marks(rows: list[Row]) -> dict[str, int]:
     return result
 
 
-@router.message(Command("my_final"), IsActiveFilter())
-@router.callback_query(F.data == "personal_final", IsActiveFilter())
+@router.message(Command("my_final"))
+@router.callback_query(F.data == "personal_final")
 async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
     """Что тут писать?
     1 Краткий список: предмет - ср.вз - итог балл
@@ -158,7 +155,7 @@ async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
         await event.answer()
 
 
-@router.message(Command("my_latest"), IsActiveFilter())
+@router.message(Command("my_latest"))
 @router.callback_query(F.data == "personal_latest_menu")
 async def cmd_my_latest(event: Message | CallbackQuery):
     is_message = isinstance(event, Message)
@@ -173,9 +170,7 @@ async def cmd_my_latest(event: Message | CallbackQuery):
         await event.answer()
 
 
-@router.callback_query(
-    F.data.in_({"personal_today", "personal_week"}), IsActiveFilter()
-)
+@router.callback_query(F.data.in_({"personal_today", "personal_week"}))
 async def cb_latest_marks(callback: CallbackQuery, db: Connection):
     period_str = callback.data.split("_")[1]
     period = 1 if period_str == "today" else 7
@@ -219,9 +214,3 @@ async def cb_latest_works(callback: CallbackQuery, db: Connection):
         text, reply_markup=back_kb(callback="personal_latest_menu")
     )
     await callback.answer()
-
-
-@router.message(F.text.startswith("/"), F.text.contains("my_"), ~IsActiveFilter())
-@router.callback_query(F.data.contains("personal_"), ~IsActiveFilter())
-async def on_inactive_account(event: Message | CallbackQuery):
-    await event.answer("Твой аккаунт не активирован. Для активации /activate")

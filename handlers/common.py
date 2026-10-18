@@ -15,19 +15,15 @@ router = Router()
 
 @router.message(CommandStart(), StateFilter(None))
 @router.callback_query(F.data == "home", StateFilter(None))
-async def cmd_start(event: Message | CallbackQuery, status: str):
+async def cmd_start(event: Message | CallbackQuery):
     is_message = isinstance(event, Message)
-    if status == "active":
-        text = "Привет, здесь ты можешь отслеживать свои оценки и сравнивать их с оценками других. Помимо обычного просмотра оценок тут есть и другие интересные и полезные фичи, которые ты обязательно должен попробовать\n\nПрямо сейчас ты уже можешь посмотреть сегодняшние оценки или увидеть рейтинг среднего балла всего класса по физике. Выбери, что хочешь из меню ниже\nДля вызова справки /help"
-    else:
-        text = "Привет, здесь ты можешь отслеживать свои оценки и сравнивать их с оценками других. Помимо обычного просмотра оценок тут есть и другие интересные и полезные фичи, которые ты обязательно должен попробовать\n\nЕсли ты хочешь получить свои оценки и получить доступ к другим функциям, то тебе неоходимо активировать аккаунт"
+
+    text = "Привет, здесь ты можешь отслеживать свои оценки и сравнивать их с оценками других. Помимо обычного просмотра оценок тут есть и другие интересные и полезные фичи, которые ты обязательно должен попробовать\n\nПрямо сейчас ты уже можешь посмотреть сегодняшние оценки или увидеть рейтинг среднего балла всего класса по физике. Выбери, что хочешь из меню ниже\nДля вызова справки /help"
 
     if is_message:
-        await event.answer(text, reply_markup=start_menu(is_active=status == "active"))
+        await event.answer(text, reply_markup=start_menu())
     else:
-        await event.message.edit_text(
-            text, reply_markup=start_menu(is_active=status == "active")
-        )
+        await event.message.edit_text(text, reply_markup=start_menu())
         await event.answer()
 
 
@@ -35,8 +31,6 @@ async def cmd_start(event: Message | CallbackQuery, status: str):
 async def cmd_help(message: Message):
     text = """Инструкции по использованию бота
 /start - Запуск бота
-/activate - Активировать дневник
-/deactivate - Деактивировать дневник
 /cancel - Отменить форму
 /my_menu - Мои оценки (меню)
 /my_marks - Все мои оценки
