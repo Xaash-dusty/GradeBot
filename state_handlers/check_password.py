@@ -6,8 +6,11 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message
 from aiosqlite import Connection
 
-from database.dnevnik_account import link_dnevnik
-from database.user_account import get_person_id_by_password, is_valid_person_id
+from database.dnevnik_account import (
+    get_person_id_by_password,
+    is_valid_person_id,
+    link_dnevnik,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +47,7 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
         )
         return
 
-    if await link_dnevnik(db=db, tg_id=message.from_user.id, person_id=person_id):
+    if await link_dnevnik(db=db, tg_id=tg_id, person_id=person_id):
         await message.answer(
             "Дневник успешно привязан, теперь ты можешь отслеживать свои оценки, сравнивать их с оценками одноклассников и многое другое\n\nДля более подробной инструкции /help"
         )

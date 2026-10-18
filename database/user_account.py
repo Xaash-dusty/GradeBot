@@ -33,32 +33,31 @@ async def add_user(
     await db.commit()
 
 
-async def get_person_id_by_password(db: Connection, password: str) -> int | None:
+async def get_account_status(db: Connection, tg_id: int) -> str:
     async with db.execute(
-        "SELECT person_id FROM person_passwords WHERE password = ?", (password,)
+        "SELECT is_active FROM user_accounts WHERE telegram_id = ? LIMIT 1", (tg_id,)
     ) as cursor:
         row = await cursor.fetchone()
-        logger.debug(
-            f"Попытка получить person_id по паролю\n{password = }\t{row['person_id'] = }"
-        )
-        return row["person_id"] if row is not None else None
-
-
-async def is_valid_person_id(db: Connection, person_id: int) -> bool:
-    query = """SELECT u_a.telegram_id AS linked_id FROM persons AS p
-            LEFT JOIN user_accounts AS u_a ON u_a.person_id = p.person_id
-            WHERE p.person_id = ?"""
-    async with db.execute(query, (person_id,)) as cursor:
-        row = await cursor.fetchone()
-        return row is not None and row["linked_id"] is None
+        if row is None:
+            return "None"
+        return "active" if row["is_active"] == 1 else "inactive"
 
 
 async def get_role(db: Connection, tg_id: int) -> str:
     async with db.execute(
-        "SELECT role FROM user_roles WHERE telegram_id = ?", (tg_id,)
+        "SELECT r.name AS role FROM user_roles AS ur INNER JOIN roles AS r ON r.id = ur.role_id WHERE telegram_id = ?",
+        (tg_id,),
     ) as cursor:
         row = await cursor.fetchone()
         return row["role"]
+
+
+async def is_anonymous(db: Connection, tg_id: int) -> bool:
+    async with db.execute(
+        "SELECT is_anon FROM user_accounts WHERE telegram_id = ?", (tg_id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+        return row["is_anon"] == 1
 
 
 async def is_banned(db: Connection, tg_id: int) -> bool:

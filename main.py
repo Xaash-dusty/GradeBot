@@ -10,12 +10,16 @@ from aiogram.enums import ParseMode
 from dotenv import load_dotenv
 
 from database.initialization import init_db
+from handlers.admin_control import router as admin_router
+from handlers.class_marks import router as class_marks_router
 from handlers.common import router as common_router
 from handlers.dnevnik_activation import router as dnevnik_activation_router
 from handlers.fallbacks import router as fallbacks_router
 from handlers.personal_marks import router as personal_marks_router
-from middlewares.auth_middleware import AuthMiddleware
-from middlewares.db_middleware import DatabaseMiddleware
+from handlers.profile import router as profile_router
+from middlewares.add_user_mw import AddUserMiddleware
+from middlewares.auth_mw import AuthMiddleware
+from middlewares.user_outer_mw import UserSessionOuterMiddleware
 from state_handlers.check_password import router as password_сhecking_router
 from state_handlers.personal_subject import router as personal_subject_router
 from updater import auto_update_db
@@ -81,8 +85,11 @@ async def main():
         password_сhecking_router,
         personal_subject_router,
         common_router,
+        admin_router,
+        profile_router,
         dnevnik_activation_router,
         personal_marks_router,
+        class_marks_router,
         fallbacks_router,
     )
 
@@ -92,8 +99,11 @@ async def main():
         await init_db(db=db)
         asyncio.create_task(periodic_update(db=db, interval=120))
 
-        dp.message.middleware(DatabaseMiddleware(db))
-        dp.callback_query.middleware(DatabaseMiddleware(db))
+        dp.message.outer_middleware(UserSessionOuterMiddleware(db))
+        dp.callback_query.outer_middleware(UserSessionOuterMiddleware(db))
+
+        dp.message.middleware(AddUserMiddleware())
+        dp.callback_query.middleware(AddUserMiddleware())
 
         dp.message.middleware(AuthMiddleware())
         dp.callback_query.middleware(AuthMiddleware())

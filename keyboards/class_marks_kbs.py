@@ -3,44 +3,71 @@ from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 
-def general_marks_kb():
+def class_menu():
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="Ср баллы по предметам", callback_data="general_marks:avgs"
+            text="Средние четвертные оценки",
+            callback_data="class_final",
+            style=ButtonStyle.SUCCESS,
         )
     )
     # Возможно удобно добавить reply клавиатуру со всеми предметами
     builder.add(
         InlineKeyboardButton(
-            text="Оценки по 1 предмету",
-            callback_data="general_marks:subject",
+            text="Оценки по конкретному предмету",
+            callback_data="class_subject",
+            style=ButtonStyle.SUCCESS,
+        )
+    )
+    # Работы класса за последние 3 дня / день / последние 1-3 ср/кр работ. Кто как написал, какой вес и средний балл
+    builder.add(
+        InlineKeyboardButton(
+            text="Последние работы",
+            callback_data="class_latest_menu",
+            style=ButtonStyle.PRIMARY,
+        )
+    )
+
+    builder.add(
+        InlineKeyboardButton(
+            text="Назад", callback_data="home", style=ButtonStyle.DANGER
+        )
+    )
+
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def class_latest_kb():
+    builder = InlineKeyboardBuilder()
+
+    builder.add(
+        InlineKeyboardButton(
+            text="Работы за сегодня",
+            callback_data="class_today",
             style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Последняя кр/ср", callback_data="general_marks:last_work"
+            text="Работы за последние 3 дня",
+            callback_data="class_early_works",
+            style=ButtonStyle.PRIMARY,
         )
     )
-
+    # Для каждой работы: дата, вес, предмет, название. А дальше таблица: ученик - оценка - возможно ср балл или еще что-то
     builder.add(
         InlineKeyboardButton(
-            text="Назад", callback_data="back:home", style=ButtonStyle.DANGER
+            text="Последние кр/ср",
+            callback_data="class_latest_works",
+            style=ButtonStyle.SUCCESS,
         )
     )
-
-    builder.adjust(1, 2, 1)
-    return builder.as_markup()
-
-
-def general_marks_back_kb():
-    builder = InlineKeyboardBuilder()
-
     builder.add(
         InlineKeyboardButton(
-            text="Назад", callback_data="back:general_marks", style=ButtonStyle.DANGER
+            text="Назад", callback_data="class_menu", style=ButtonStyle.DANGER
         )
     )
 

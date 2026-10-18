@@ -8,11 +8,16 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
 from aiosqlite import Connection, Row
 
-from database.dnevnik_account import get_account_status
-from database.get_class_school_data import get_subjects
-from database.get_personal_school_data import get_subject_id, get_user_subject_marks
-from keyboards.compare_kbs import under_personal_subject_kb
-from keyboards.personal_marks_kbs import my_marks_kb, my_marks_subject_kb
+from database.get_school_data import (
+    get_subject_id,
+    get_subjects,
+    get_user_subject_marks,
+)
+from keyboards.personal_marks_kbs import (
+    personal_menu,
+    personal_subjects_reply_kb,
+    under_personal_subject_kb,
+)
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -28,36 +33,32 @@ async def cancel_form(message: Message, state: FSMContext):
         "Выбор предмета <b>отменен</b>", reply_markup=ReplyKeyboardRemove()
     )
     await message.answer(
-        "Выбери, что еще ты хотел бы узнать", reply_markup=my_marks_kb()
+        "Выбери, что еще ты хотел бы узнать", reply_markup=personal_menu()
     )
     await state.clear()
 
 
-@router.message(Command("my_marks_subject"), StateFilter(None))
-@router.callback_query(F.data == "my_marks:subject", StateFilter(None))
+@router.message(Command("my_subject"), StateFilter(None))
+@router.callback_query(F.data == "personal_subject", StateFilter(None))
 async def cmd_my_marks_subject(
-    event: Message | CallbackQuery, db: Connection, state: FSMContext
+    event: Message | CallbackQuery, db: Connection, state: FSMContext, status: str
 ):
     is_message = isinstance(event, Message)
-    if await get_account_status(db=db, tg_id=event.from_user.id) != "active":
-        await event.answer(
-            "Твой аккаунт <b>не активирован</b>. Для активации /activate"
-            if is_message
-            else "Твой аккаунт не активирован"
-        )
+    if status != "active":
+        await event.answer("Твой аккаунт не активирован. Для активации /activate")
         return
 
     subjects = await get_subjects(db=db)
     if is_message:
         await event.answer(
             "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel",
-            reply_markup=my_marks_subject_kb(subjects),
+            reply_markup=personal_subjects_reply_kb(subjects),
         )
     else:
         await event.message.delete()
         await event.message.answer(
             "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel",
-            reply_markup=my_marks_subject_kb(subjects),
+            reply_markup=personal_subjects_reply_kb(subjects),
         )
         await event.answer()
 
@@ -65,11 +66,9 @@ async def cmd_my_marks_subject(
 
 
 @router.message(SubjectState.waiting_for_subject, F.text, ~F.text.startswith("/"))
-async def on_subject(message: Message, state: FSMContext, db: Connection):
-    if await get_account_status(db=db, tg_id=message.from_user.id) != "active":
-        await message.answer(
-            "Твой аккаунт <b>не активирован</b>. Для активации /activate"
-        )
+async def on_subject(message: Message, state: FSMContext, db: Connection, status: str):
+    if status != "active":
+        await message.answer("Твой аккаунт не активирован. Для активации /activate")
         return
 
     subject_id: int | None = await get_subject_id(db=db, subject=message.text)

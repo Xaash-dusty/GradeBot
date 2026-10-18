@@ -35,7 +35,9 @@ async def populate_person_passwords(db: aiosqlite.Connection) -> None:
 
     data = list(zip(person_ids, passwords))
 
-    await db.executemany("INSERT INTO person_passwords (person_id, password) VALUES (?, ?)", data)
+    await db.executemany(
+        "INSERT INTO person_passwords (person_id, password) VALUES (?, ?)", data
+    )
     await db.commit()
 
 
@@ -106,6 +108,7 @@ async def init_db(db: aiosqlite.Connection) -> None:
     person_id INTEGER NOT NULL UNIQUE,
     creation_date TEXT NOT NULL DEFAULT (datetime('now')),
     is_active INTEGER NOT NULL DEFAULT 1,
+    is_anon INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (telegram_id) REFERENCES users (telegram_id) ON DELETE CASCADE,
     FOREIGN KEY (person_id) REFERENCES persons (person_id) ON DELETE CASCADE
     );
@@ -130,13 +133,6 @@ async def init_db(db: aiosqlite.Connection) -> None:
     FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE SET NULL
     );
 
-    CREATE TABLE IF NOT EXISTS permissions (
-    id INTEGER PRIMARY KEY,
-    role_id INTEGER NOT NULL,
-    permission TEXT NOT NULL,
-    UNIQUE (role_id, permission)
-    );
-
     CREATE TABLE IF NOT EXISTS bans (
     id INTEGER PRIMARY KEY,
     telegram_id INTEGER NOT NULL UNIQUE,
@@ -146,18 +142,13 @@ async def init_db(db: aiosqlite.Connection) -> None:
     );
     """
 
-    roles_data = [("creator",), ("moder",), ("user",), ("guest",)]
-    permissions_data = [
-        (1, "can_ban_user"),
-        (2, "can_ban_user"),
-    ]
     await db.executescript(create_tables_query)
+
+    roles_data = [("admin",), ("moder",), ("user",), ("guest",)]
     await db.executemany("INSERT OR IGNORE INTO roles (name) VALUES (?)", roles_data)
-    await db.executemany(
-        "INSERT OR IGNORE INTO permissions (role_id, permission) VALUES (?, ?)",
-        permissions_data,
-    )
+
     await populate_person_passwords(db=db)
+
     await db.commit()
 
     logger.info("Database has been initialized")

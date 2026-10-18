@@ -6,68 +6,89 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 def start_menu(is_active=True):
     builder = InlineKeyboardBuilder()
 
-    builder.add(
-        InlineKeyboardButton(
-            text="Профиль", callback_data="home:profile", style=ButtonStyle.PRIMARY
-        )
-    )
     if is_active:
         builder.add(
             InlineKeyboardButton(
                 text="Мои оценки",
-                callback_data="home:my_marks",
+                callback_data="personal_menu",
                 style=ButtonStyle.SUCCESS,
             )
         )
         builder.add(
             InlineKeyboardButton(
-                text="Что выходит",
-                callback_data="home:my_final",
+                text="Четвертные оценки",
+                callback_data="personal_final",
                 style=ButtonStyle.SUCCESS,
-            )
-        )
-        builder.add(
-            InlineKeyboardButton(
-                text="Сравнить c другими",
-                callback_data="home:compare",
-                style=ButtonStyle.PRIMARY,
             )
         )
     else:
         builder.add(
             InlineKeyboardButton(
                 text="Активировать аккаунт",
-                callback_data="home:activation",
+                callback_data="activation",
                 style=ButtonStyle.SUCCESS,
             )
         )
     builder.add(
         InlineKeyboardButton(
-            text="Оценки всего класса", callback_data="home:general_marks"
+            text="Оценки класса",
+            callback_data="class_menu",
+            style=ButtonStyle.DANGER,
         )
     )
     builder.add(
-        InlineKeyboardButton(text="Последняя кр/ср", callback_data="home:last_work")
+        InlineKeyboardButton(
+            text="Посмотреть топ", callback_data="class_top", style=ButtonStyle.DANGER
+        )
+    )
+    # Это уже как бы быстрый лоступ с ним потом разберемся
+    builder.add(
+        InlineKeyboardButton(
+            text="Оценки по последним кр/ср",
+            callback_data="class_latest_works",
+            style=ButtonStyle.PRIMARY,
+        )
     )
 
     builder.add(
-        InlineKeyboardButton(text="Посмотреть топ", callback_data="home:look_top")
+        InlineKeyboardButton(
+            text="Профиль", callback_data="profile", style=ButtonStyle.PRIMARY
+        )
     )
 
     if is_active:
-        builder.adjust(2, 2, 1, 1, 1)
+        builder.adjust(2, 2, 1, 1)
     else:
-        builder.adjust(1)
+        builder.adjust(1, 2, 1, 1)
 
     return builder.as_markup()
 
 
-def back_home_kb():
+def profile_kb(is_active: bool, is_anon: bool):
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="Назад", callback_data="back:home", style=ButtonStyle.DANGER
+            text=f"{'Деактивировать' if is_active else 'Активировать'} аккаунт",
+            callback_data=f"profile:{'deactivate' if is_active else 'activate'}",
+            style=ButtonStyle.DANGER if is_active else ButtonStyle.SUCCESS,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text=f"{'Выключить' if is_anon else 'Включить'} анонимность",
+            callback_data=f"profile:{'deanonymize' if is_anon else 'anonymize'}",
+            style=ButtonStyle.DANGER if is_anon else ButtonStyle.SUCCESS,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Назад в меню", callback_data="home", style=ButtonStyle.PRIMARY
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Оставить отзыв", callback_data="comment", style=ButtonStyle.PRIMARY
         )
     )
 
@@ -75,18 +96,27 @@ def back_home_kb():
     return builder.as_markup()
 
 
-def confirm_kb(cb_on_yes: str, cb_on_no: str):
+def back_kb(callback):
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="Да", callback_data=cb_on_yes, style=ButtonStyle.SUCCESS
+            text="Назад", callback_data=callback, style=ButtonStyle.DANGER
         )
     )
+
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def confirm_kb(on_yes: str, on_no: str):
+    builder = InlineKeyboardBuilder()
+
     builder.add(
-        InlineKeyboardButton(
-            text="Нет", callback_data=cb_on_no, style=ButtonStyle.DANGER
-        )
+        InlineKeyboardButton(text="Да", callback_data=on_yes, style=ButtonStyle.SUCCESS)
+    )
+    builder.add(
+        InlineKeyboardButton(text="Нет", callback_data=on_no, style=ButtonStyle.DANGER)
     )
 
     builder.adjust(2)

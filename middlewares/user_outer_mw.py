@@ -1,0 +1,68 @@
+import logging
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from aiogram import BaseMiddleware
+from aiogram.types import CallbackQuery, Message, TelegramObject
+from aiosqlite import Connection
+
+from database.user_account import get_account_status, get_role, is_banned
+
+logger = logging.getLogger(__name__)
+
+msg_logger = logging.getLogger("messages")
+msg_logger.setLevel(logging.DEBUG)
+msg_logger.propagate = False
+
+msg_file_hndl = logging.FileHandler(
+    filename="logs/messages_logs.log", mode="a", encoding="utf-8"
+)
+msg_file_hndl.setLevel(logging.DEBUG)
+
+msg_formatter = logging.Formatter(
+    fmt="%(asctime)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+)
+msg_file_hndl.setFormatter(msg_formatter)
+msg_logger.addHandler(msg_file_hndl)
+
+
+class UserSessionOuterMiddleware(BaseMiddleware):
+    def __init__(self, db: Connection):
+        self.db = db
+        super().__init__()
+
+    async def __call__(
+        self,
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: TelegramObject,
+        data: dict[str, Any],
+    ) -> Any:
+        user = data.get("event_from_user")
+        if not user:
+            return await handler(event, data)
+
+        data["db"] = self.db
+
+        if await is_banned(db=self.db, tg_id=user.id):
+            if isinstance(event, Message):
+                await event.answer("❌ Вы забанены в этом боте!")
+            elif isinstance(event, CallbackQuery):
+                await event.answer("❌ Вы забанены!", show_alert=True)
+
+            return
+
+        role = await get_role(db=self.db, tg_id=user.id)
+        status = await get_account_status(db=self.db, tg_id=user.id)
+        data["role"] = role
+        data["status"] = status
+
+        if isinstance(event, Message):
+            msg_logger.info(
+                f"ID: {user.id} | User: @{user.username} | Name: {user.first_name} | Role: {role} | Status: {status} | Text: {event.text}"
+            )
+        elif isinstance(event, CallbackQuery):
+            msg_logger.info(
+                f"ID: {user.id} | User: @{user.username} | Name: {user.first_name} | Role: {role} | Status: {status} | Callback: {event.data}"
+            )
+
+        return await handler(event, data)
