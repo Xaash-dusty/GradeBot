@@ -7,6 +7,7 @@ from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection, Row
 
 from database.get_school_data import (
+    get_user_final,
     get_user_latest_works,
     get_user_marks,
     get_user_period_marks,
@@ -44,8 +45,9 @@ async def cmd_my_marks(event: Message | CallbackQuery, db: Connection):
     blocks: list[str] = []
     for subject, marks, wa_score in rows:
         total = math.floor(float(wa_score) + 0.5)
+        # Все же лучше писать вес у каждой оценки
         blocks.append(
-            f"<b>{subject} — {wa_score} (ср.взвеш) — {total}</b>\n<i>Оценки: {marks}</i>"
+            f"<b>{subject} — {wa_score:.2f} (ср.взвеш) — {total}</b>\n<i>Оценки: {marks}</i>"
         )
 
     text = f"<b>{'Мои оценки':^90}</b>\n\n{'\n\n'.join(blocks)}"
@@ -64,12 +66,12 @@ async def cmd_my_marks_table(event: Message | CallbackQuery, db: Connection):
     rows: list[Row] = await get_user_marks(db=db, tg_id=event.from_user.id)
     max_subject_len: int = max(len(row["subject"]) for row in rows)
     lines: list[str] = [
-        f"<b>{'Предмет':<{max_subject_len}} | {'Оценка':<25} | Ср.вз</b>"
+        f"<b>{'Предмет':<{max_subject_len}} | {'Оценки':<25} | Ср.вз</b>"
     ]
 
     for r in rows:
         lines.append(
-            f"{r['subject']:<{max_subject_len}} | {r['marks']:<25} | {r['wa_score']}"
+            f"{r['subject']:<{max_subject_len}} | {r['marks']:<25} | {r['wa_score']:.2f}"
         )
 
     text = f"<b>{'Мои оценки'.center(90)}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
@@ -82,24 +84,17 @@ async def cmd_my_marks_table(event: Message | CallbackQuery, db: Connection):
         await event.answer()
 
 
-def get_total_marks(rows: list[Row]) -> list[str]:
+def get_total_marks(rows: list[Row], totals: list[int]) -> list[str]:
     max_subject_len: int = max(len(row["subject"]) for row in rows)
-    lines: list[str] = [f"<b>{'Предмет':<{max_subject_len}} | {'Ср.вз':^6} | Итог</b>"]
-    for r in rows:
-        total = math.floor(float(r["wa_score"]) + 0.5)
+    lines: list[str] = [f"<b>{'Предмет':<{max_subject_len}} | {'Средний взвешенный':^18} | Итог</b>"]
+    for r, total in zip(rows, totals):
         lines.append(
-            f"{r['subject']:<{max_subject_len}} | {r['wa_score']:^6} | {total}"
+            f"{r['subject']:<{max_subject_len}} | {r['wa_score']:^18.2f} | {total}"
         )
     return lines
 
 
-def get_absolute_score(rows: list[Row]) -> float:
-    totals = [math.floor(float(r["wa_score"]) + 0.5) for r in rows]
-    return sum(totals) / len(totals)
-
-
-def get_count_marks(rows: list[Row]) -> dict[str, int]:
-    marks: list[int] = [math.floor(float(r["wa_score"]) + 0.5) for r in rows]
+def get_count_marks(marks: list[int]) -> dict[str, int]:
     fives, fours, threes, twos, ones = (
         marks.count(5),
         marks.count(4),
@@ -135,16 +130,17 @@ async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
     """
     is_message = isinstance(event, Message)
 
-    raw_marks: list[Row] = await get_user_marks(db=db, tg_id=event.from_user.id)
+    raw_marks: list[Row] = await get_user_final(db=db, tg_id=event.from_user.id)
     results: list[str] = [f"<b>{'Четвертные оценки'.center(90)}</b>\n\n"]
+    totals: list[int] = [math.floor(float(r["wa_score"]) + 0.5) for r in raw_marks]
 
-    total_marks = f"<pre>{'\n'.join(get_total_marks(raw_marks))}</pre>\n\n"
+    total_marks = f"<pre>{'\n'.join(get_total_marks(raw_marks, totals))}</pre>\n\n"
     results.append(total_marks)
 
-    absolute_score = f"Общий средний балл {get_absolute_score(raw_marks)}\n"
+    absolute_score = f"Общий средний балл {sum(totals) / len(totals)}\n"
     results.append(absolute_score)
 
-    count_marks = f"{'\n'.join(get_count_marks(raw_marks))}\n\n"
+    count_marks = f"{'\n'.join(get_count_marks(totals))}\n\n"
     results.append(count_marks)
     if is_message:
         await event.answer("".join(results), reply_markup=personal_final_kb())

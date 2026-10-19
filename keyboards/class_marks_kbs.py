@@ -43,6 +43,7 @@ def class_menu():
 def class_latest_kb():
     builder = InlineKeyboardBuilder()
 
+    # У скольки человек какие оценки по каким предметам за сегодня - Ученик - предмет - оценка - дата
     builder.add(
         InlineKeyboardButton(
             text="Работы за сегодня",

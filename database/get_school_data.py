@@ -20,7 +20,7 @@ async def get_subjects(db: Connection):
 async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
     query = """
         SELECT s.name AS subject, GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks,
-            PRINTF('%.2f', SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight)) AS wa_score
+            SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
         FROM marks AS m
             INNER JOIN persons AS p ON p.person_id = m.person_id
             INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
@@ -100,18 +100,80 @@ async def get_user_latest_works(db: Connection, tg_id: int):
         return rows
 
 
-async def get_class_final(db: Connection) -> list[Row]:
+async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
     query = """
-        SELECT *
+        SELECT s.name AS subject, SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
         FROM marks AS m
             INNER JOIN persons AS p ON p.person_id = m.person_id
-            INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
             INNER JOIN works AS w ON w.work_id = m.work_id
-            INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-        GROUP BY p.person_id
-        ORDER BY p.person_id
+            INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+            LEFT JOIN user_accounts AS ua ON ua.person_id = p.person_id
+        WHERE ua.telegram_id = ?
+        GROUP BY s.subject_id
+        ORDER BY subject
+        """
+    async with db.execute(query, (tg_id,)) as cursor:
+        rows = await cursor.fetchall()
+        return rows
+
+
+async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
+    query = """
+        WITH students_avgs AS (
+            SELECT p.person_id, ua.telegram_id AS tg_id, s.subject_id, s.name AS subject,
+                SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS avg_mark
+            FROM marks AS m
+                INNER JOIN persons AS p ON p.person_id = m.person_id
+                INNER JOIN works AS w ON w.work_id = m.work_id
+                INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+                INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
+                INNER JOIN subjects AS s ON s.subject_id = l.subject_id
+                LEFT JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            GROUP BY p.person_id, s.subject_id
+            )
+        SELECT subject, AVG(avg_mark) AS class_avg, MAX(CASE WHEN tg_id = ? THEN avg_mark END) AS my_avg
+        FROM students_avgs
+        GROUP BY subject_id
+        ORDER BY subject
+        """
+    async with db.execute(query, (tg_id,)) as cursor:
+        rows = await cursor.fetchall()
+        return rows
+
+
+async def get_class_marks(db: Connection) -> list[Row]:
+    query = """
+        WITH anon_order AS (
+            SELECT
+                p.person_id,
+                RANDOM() AS ro
+            FROM persons AS p
+                LEFT JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            WHERE ua.is_anon = 1 OR ua.is_anon IS NULL
+        )
+        SELECT
+            CASE ua.is_anon
+                WHEN 0 THEN p.name
+                ELSE 'Аноним'
+            END AS name,
+            p.person_id,
+            s.name AS subject,
+            SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
+        FROM marks AS m
+            INNER JOIN persons AS p ON p.person_id = m.person_id
+            INNER JOIN works AS w ON w.work_id = m.work_id
+            INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
+            INNER JOIN subjects AS s ON s.subject_id = l.subject_id
+            INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+            LEFT JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            LEFT JOIN anon_order AS ao ON ao.person_id = p.person_id
+        GROUP BY p.person_id, s.subject_id
+        ORDER BY 
+            CASE WHEN ua.is_anon = 0 THEN 0 ELSE 1 END,
+            CASE WHEN ua.is_anon = 0 THEN p.person_id ELSE ro END,
+            subject
         """
     async with db.execute(query) as cursor:
         rows = await cursor.fetchall()
