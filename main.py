@@ -19,6 +19,7 @@ from handlers.profile import router as profile_router
 from middlewares.auth_mw import AuthMiddleware
 from middlewares.user_outer_mw import UserSessionOuterMiddleware
 from state_handlers.check_password import router as password_сhecking_router
+from state_handlers.class_subject import router as class_subject_router
 from state_handlers.personal_subject import router as personal_subject_router
 from updater import auto_update_db
 
@@ -82,6 +83,7 @@ async def main():
     dp.include_routers(
         password_сhecking_router,
         personal_subject_router,
+        class_subject_router,
         common_router,
         admin_router,
         profile_router,

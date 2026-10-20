@@ -1,14 +1,6 @@
 from aiosqlite import Connection, Row
 
 
-async def get_subject_id_by_name(db: Connection, subject: str) -> int | None:
-    async with db.execute(
-        "SELECT subject_id FROM subjects WHERE name = ? LIMIT 1", (subject,)
-    ) as cursor:
-        row = await cursor.fetchone()
-        return row["subject_id"] if row is not None else None
-
-
 async def get_subjects(db: Connection):
     async with db.execute(
         "SELECT s.name AS subject FROM subjects AS s WHERE s.subject_id != 2545537322856967580 AND s.subject_id != 2546480403185888746"
@@ -37,9 +29,7 @@ async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
         return rows
 
 
-async def get_user_subject_marks(
-    db: Connection, tg_id: int, subject_id: int
-) -> list[Row]:
+async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> list[Row]:
     query = """
         SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
             wt.title AS type, l.title AS title, l.date AS date
@@ -50,10 +40,10 @@ async def get_user_subject_marks(
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-        WHERE ua.telegram_id = ? AND s.subject_id = ?
+        WHERE ua.telegram_id = ? AND subject = ?
         ORDER BY date
         """
-    async with db.execute(query, (tg_id, subject_id)) as cursor:
+    async with db.execute(query, (tg_id, subject)) as cursor:
         rows = await cursor.fetchall()
         return rows
 
@@ -150,8 +140,8 @@ async def get_class_marks(db: Connection) -> list[Row]:
                 p.person_id,
                 RANDOM() AS ro
             FROM persons AS p
-                LEFT JOIN user_accounts AS ua ON ua.person_id = p.person_id
-            WHERE ua.is_anon = 1 OR ua.is_anon IS NULL
+                INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            WHERE ua.is_anon = 1
         )
         SELECT
             CASE ua.is_anon
@@ -167,7 +157,7 @@ async def get_class_marks(db: Connection) -> list[Row]:
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
-            LEFT JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
             LEFT JOIN anon_order AS ao ON ao.person_id = p.person_id
         GROUP BY p.person_id, s.subject_id
         ORDER BY 
@@ -176,5 +166,41 @@ async def get_class_marks(db: Connection) -> list[Row]:
             subject
         """
     async with db.execute(query) as cursor:
+        rows = await cursor.fetchall()
+        return rows
+
+
+async def get_class_subject_marks(db: Connection, subject: int) -> list[Row]:
+    query = """
+        WITH anon_order AS (
+            SELECT
+                p.person_id,
+                RANDOM() AS ro
+            FROM persons AS p
+                INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            WHERE ua.is_anon = 1
+        )
+        SELECT
+            CASE ua.is_anon
+                WHEN 0 THEN p.name
+                ELSE 'Аноним'
+            END AS name,
+            GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks,
+            SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
+        FROM marks AS m
+            INNER JOIN persons AS p ON p.person_id = m.person_id
+            INNER JOIN works AS w ON w.work_id = m.work_id
+            INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
+            INNER JOIN subjects AS s ON s.subject_id = l.subject_id
+            INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+            INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            LEFT JOIN anon_order AS ao ON ao.person_id = p.person_id
+        WHERE s.name = ?
+        GROUP BY p.person_id
+        ORDER BY 
+            CASE WHEN ua.is_anon = 0 THEN 0 ELSE 1 END,
+            CASE WHEN ua.is_anon = 0 THEN p.person_id ELSE ro END
+        """
+    async with db.execute(query, (subject,)) as cursor:
         rows = await cursor.fetchall()
         return rows

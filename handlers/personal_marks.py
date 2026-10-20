@@ -25,7 +25,7 @@ router = Router()
 
 @router.message(Command("my_menu"))
 @router.callback_query(F.data == "personal_menu")
-async def cmd_my_menu(event: Message | CallbackQuery):
+async def cmd_personal_menu(event: Message | CallbackQuery):
     is_message = isinstance(event, Message)
     # Можно наполнить сообщение объяснениями каждой кнопки каждого действия
     text = f"<b>{'Мои оценки':^90}</b>\n\nВыбери, что ты хочешь узнать"
@@ -38,7 +38,7 @@ async def cmd_my_menu(event: Message | CallbackQuery):
 
 @router.message(Command("my_marks"))
 @router.callback_query(F.data == "personal_marks")
-async def cmd_my_marks(event: Message | CallbackQuery, db: Connection):
+async def cmd_personal_marks(event: Message | CallbackQuery, db: Connection):
     is_message = isinstance(event, Message)
 
     rows: list[Row] = await get_user_marks(db=db, tg_id=event.from_user.id)
@@ -60,13 +60,13 @@ async def cmd_my_marks(event: Message | CallbackQuery, db: Connection):
 
 @router.message(Command("my_marks_table"))
 @router.callback_query(F.data == "personal_marks_table")
-async def cmd_my_marks_table(event: Message | CallbackQuery, db: Connection):
+async def cmd_personal_marks_table(event: Message | CallbackQuery, db: Connection):
     is_message = isinstance(event, Message)
 
     rows: list[Row] = await get_user_marks(db=db, tg_id=event.from_user.id)
     max_subject_len: int = max(len(row["subject"]) for row in rows)
     lines: list[str] = [
-        f"<b>{'Предмет':<{max_subject_len}} | {'Оценки':<25} | Ср.вз</b>"
+        f"{'Предмет':<{max_subject_len}} | {'Оценки':<25} | Ср.вз"
     ]
 
     for r in rows:
@@ -74,7 +74,7 @@ async def cmd_my_marks_table(event: Message | CallbackQuery, db: Connection):
             f"{r['subject']:<{max_subject_len}} | {r['marks']:<25} | {r['wa_score']:.2f}"
         )
 
-    text = f"<b>{'Мои оценки'.center(90)}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
+    text = f"<b>{'Мои оценки'}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
     if is_message:
         await event.answer(text, reply_markup=back_kb(callback="personal_marks"))
     else:
@@ -86,10 +86,10 @@ async def cmd_my_marks_table(event: Message | CallbackQuery, db: Connection):
 
 def get_total_marks(rows: list[Row], totals: list[int]) -> list[str]:
     max_subject_len: int = max(len(row["subject"]) for row in rows)
-    lines: list[str] = [f"<b>{'Предмет':<{max_subject_len}} | {'Средний взвешенный':^18} | Итог</b>"]
+    lines: list[str] = [f"<b>{'Предмет':<{max_subject_len}} | {'Средний взвешенный':<18} | Итог</b>"]
     for r, total in zip(rows, totals):
         lines.append(
-            f"{r['subject']:<{max_subject_len}} | {r['wa_score']:^18.2f} | {total}"
+            f"{r['subject']:<{max_subject_len}} | {r['wa_score']:<18.2f} | {total}"
         )
     return lines
 
@@ -119,15 +119,6 @@ def get_count_marks(marks: list[int]) -> dict[str, int]:
 @router.message(Command("my_final"))
 @router.callback_query(F.data == "personal_final")
 async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
-    """Что тут писать?
-    1 Краткий список: предмет - ср.вз - итог балл
-    2 Итоговый средний балл за все предметы
-    3 Сколько каких оценок
-    4 По каким предметам спорные баллы например 4,5 +-0,25 или по каким предметам не хватает 1 оценки для повышения балла
-    Для таких предметов показывать сколько уроков осталось
-    Как реализовать?
-    Функция get_user_marks возвращает нужные значения. Сделать функции прогнозов и аналитики
-    """
     is_message = isinstance(event, Message)
 
     raw_marks: list[Row] = await get_user_final(db=db, tg_id=event.from_user.id)
@@ -153,7 +144,7 @@ async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
 
 @router.message(Command("my_latest"))
 @router.callback_query(F.data == "personal_latest_menu")
-async def cmd_my_latest(event: Message | CallbackQuery):
+async def cmd_personal_latest_menu(event: Message | CallbackQuery):
     is_message = isinstance(event, Message)
     if is_message:
         await event.answer(
@@ -167,7 +158,7 @@ async def cmd_my_latest(event: Message | CallbackQuery):
 
 
 @router.callback_query(F.data.in_({"personal_today", "personal_week"}))
-async def cb_latest_marks(callback: CallbackQuery, db: Connection):
+async def cb_personal_latest_marks(callback: CallbackQuery, db: Connection):
     period_str = callback.data.split("_")[1]
     period = 1 if period_str == "today" else 7
     rows: list[Row] = await get_user_period_marks(
@@ -192,7 +183,7 @@ async def cb_latest_marks(callback: CallbackQuery, db: Connection):
 
 
 @router.callback_query(F.data == "personal_latest_works")
-async def cb_latest_works(callback: CallbackQuery, db: Connection):
+async def cb_personal_latest_works(callback: CallbackQuery, db: Connection):
     rows = await get_user_latest_works(db=db, tg_id=callback.from_user.id)
     blocks: list[str] = []
     for subject, mark, weight, type, title, date in rows:

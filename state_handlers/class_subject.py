@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
@@ -8,37 +6,31 @@ from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
 from aiosqlite import Connection, Row
 
 from database.get_school_data import (
-    get_subject_id_by_name,
+    get_class_subject_marks,
     get_subjects,
-    get_user_subject_marks,
 )
-from keyboards.personal_marks_kbs import (
-    personal_menu,
-    personal_subjects_reply_kb,
-    under_personal_subject_kb,
-)
+from keyboards.class_marks_kbs import class_menu
+from keyboards.common_menus import back_kb, subjects_reply_kb
 
 router = Router()
 
 
-class SubjectState(StatesGroup):
+class ClassSubjectState(StatesGroup):
     waiting_for_subject = State()
 
 
-@router.message(Command("cancel"), StateFilter(SubjectState))
-async def cancel_form(message: Message, state: FSMContext):
+@router.message(Command("cancel"), StateFilter(ClassSubjectState))
+async def cmd_cancel(message: Message, state: FSMContext):
+    await message.answer("Выбор предмета отменен", reply_markup=ReplyKeyboardRemove())
     await message.answer(
-        "Выбор предмета <b>отменен</b>", reply_markup=ReplyKeyboardRemove()
-    )
-    await message.answer(
-        "Выбери, что еще ты хотел бы узнать", reply_markup=personal_menu()
+        "Выбери, что еще ты хотел бы узнать", reply_markup=class_menu()
     )
     await state.clear()
 
 
-@router.message(Command("my_subject"), StateFilter(None))
-@router.callback_query(F.data == "personal_subject", StateFilter(None))
-async def cmd_my_marks_subject(
+@router.message(Command("class_subject"), StateFilter(None))
+@router.callback_query(F.data == "class_subject", StateFilter(None))
+async def cmd_class_subject(
     event: Message | CallbackQuery, db: Connection, state: FSMContext
 ):
     is_message = isinstance(event, Message)
@@ -46,51 +38,43 @@ async def cmd_my_marks_subject(
     if is_message:
         await event.answer(
             "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel",
-            reply_markup=personal_subjects_reply_kb(subjects),
+            reply_markup=subjects_reply_kb(subjects),
         )
     else:
         await event.message.delete()
         await event.message.answer(
             "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel",
-            reply_markup=personal_subjects_reply_kb(subjects),
+            reply_markup=subjects_reply_kb(subjects),
         )
         await event.answer()
 
-    await state.set_state(SubjectState.waiting_for_subject)
+    await state.set_state(ClassSubjectState.waiting_for_subject)
 
 
-@router.message(SubjectState.waiting_for_subject, F.text, ~F.text.startswith("/"))
+@router.message(ClassSubjectState.waiting_for_subject, F.text, ~F.text.startswith("/"))
 async def on_subject(message: Message, state: FSMContext, db: Connection):
-    subject_id: int | None = await get_subject_id_by_name(db=db, subject=message.text)
-    if subject_id is None:
+    subject: str = message.text
+    rows: list[Row] = await get_class_subject_marks(db=db, subject=subject)
+
+    if not rows:
         await message.answer(
             "Такого предмета нет. Выбери корректный предмет, используя клавиатуру, или отмени /cancel"
         )
         return
 
+    max_name_len: int = max(len(row["name"]) for row in rows)
+    lines: list[str] = [f"{'Ученик':<{max_name_len}} | {'Оценки':<25} | Ср.вз"]
+
+    for name, marks, wa_score in rows:
+        lines.append(f"{name:<{max_name_len}} | {marks:<25} | {wa_score:.2f}")
+
+    text = f"<b>Оценки класса. {subject}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
+    await message.answer(text, reply_markup=ReplyKeyboardRemove())
+    await message.answer("И еще меню", reply_markup=back_kb(callback="class_menu"))
     await state.clear()
 
-    rows: list[Row] = await get_user_subject_marks(
-        db=db, tg_id=message.from_user.id, subject_id=subject_id
-    )
-    blocks: list[str] = []
-    for r in rows:
-        date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
-        blocks.append(
-            f"📊 <b>Оценка: {r['mark']}</b> (вес: {r['weight']}) | 🗓 {date}\n"
-            f"└ <i>Тип:</i> {r['type']}\n"
-            f"└ <i>Тема:</i> {r['title']}"
-        )
 
-    text = f"<b>{message.text.upper():^90}</b>\n\n{'\n\n'.join(blocks)}"
-    await message.answer(text, reply_markup=ReplyKeyboardRemove())
-    await message.answer(
-        f"Ты можешь сравнить свои оценки по предмету '{message.text}' с другими учениками",
-        reply_markup=under_personal_subject_kb(),
-    )
-
-
-@router.message(SubjectState.waiting_for_subject)
+@router.message(ClassSubjectState.waiting_for_subject)
 async def on_invalid_subject(message: Message):
     if message.text is not None and message.text.startswith("/"):
         await message.answer(

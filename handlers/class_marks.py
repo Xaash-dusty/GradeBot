@@ -1,4 +1,3 @@
-import logging
 import math
 
 from aiogram import F, Router
@@ -15,8 +14,6 @@ router = Router()
 router.message.middleware(GetAnonymityMiddleware())
 router.callback_query.middleware(GetAnonymityMiddleware())
 
-logger = logging.getLogger(__name__)
-
 
 @router.message(Command("class_menu"))
 @router.callback_query(F.data == "class_menu")
@@ -32,29 +29,33 @@ async def cmd_class_menu(event: Message | CallbackQuery):
 @router.message(Command("class_marks"))
 @router.callback_query(F.data == "class_marks")
 async def cmd_class_marks(event: Message | CallbackQuery, db: Connection):
-    """Фигня, не работает"""
-    is_message = isinstance(event, Message)
     rows: list[Row] = await get_class_marks(db=db)
-    max_subject_len: int = max(len(row["subject"]) for row in rows)
     persons: dict[dict] = {}
-    blocks: list[str] = []
 
     for name, p_id, subject, wa_score in rows:
         if p_id not in persons:
             persons[p_id] = {"name": name, "subjects": []}
         persons[p_id]["subjects"].append((subject, wa_score))
-        logger.debug(f"{p_id} - {persons[p_id]}")
+
+    subject_len: int = max(len(row["subject"]) for row in rows)
+    wa_len = final_len = 4
+    blocks: list[str] = []
 
     for p in persons.values():
-        name = p["name"]
+        subjects: list[str] = []
+        for subject, wa in p["subjects"]:
+            subjects.append(
+                f"{subject:<{subject_len}} | {wa:^{wa_len}.2f} | {math.floor(wa + 0.5):^{final_len}}"
+            )
         blocks.append(
-            f"<b>{name}</b>\n<pre>{'Предмет':<{max_subject_len}} | {'Ср':^4} | Итог\n"
-            f"{'\n'.join(f'<i>{s:<{max_subject_len}}</i> | {m:^4.2f} | {math.floor(m + 0.5)}' for s, m in p['subjects'])}</pre>"
+            f"<b>{p['name']}</b>\n"
+            f"<pre>{'Предмет':<{subject_len}} | {'Ср':^{wa_len}} | {'Итог':^{final_len}}\n"
+            f"{'\n'.join(subjects)}</pre>"
         )
 
     # Сделать пагинацию (перелистывание через инлайн)
-    text = f"<b>Оценки всех учеников</b>\n\n\n{'\n\n'.join(blocks[: len(blocks) // 4])}"
-    if is_message:
+    text = f"<b>Оценки всех учеников</b>\n\n{'\n'.join(blocks[:5])}"
+    if isinstance(event, Message):
         await event.answer(text, reply_markup=class_menu())
     else:
         await event.message.edit_text(text, reply_markup=class_menu())
@@ -98,11 +99,12 @@ async def cmd_class_final(event: Message | CallbackQuery, db: Connection):
     rows: list[Row] = await get_class_final(db=db, tg_id=event.from_user.id)
     max_subject_len: int = max(len(row["subject"]) for row in rows)
     lines: list[str] = [
-        f"<b>{'Предмет':<{max_subject_len}} | {'Ср в классе':<12} | Твой ср балл</b>"
+        f"{'Предмет':<{max_subject_len}} | {'Ср в классе':<12} | {'Твой':<4} | Разница"
     ]
     for subject, class_avg, my_avg in rows:
+        diff: float = my_avg - class_avg
         lines.append(
-            f"{subject:<{max_subject_len}} | {class_avg:<12.2f} | {my_avg:.2f}"
+            f"{subject:<{max_subject_len}} | {class_avg:<12.2f} | {my_avg:<4.2f} | {diff:+.2f}"
         )
 
     text = f"<b>{'Четвертные оценки класса'}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
@@ -110,20 +112,4 @@ async def cmd_class_final(event: Message | CallbackQuery, db: Connection):
         await event.answer(text, reply_markup=back_kb(callback="class_menu"))
     else:
         await event.message.edit_text(text, reply_markup=back_kb(callback="class_menu"))
-        await event.answer()
-
-
-@router.message(Command("class_subject"))
-@router.callback_query(F.data.startswith("class_subject"))
-async def cmd_class_subject(event: Message | CallbackQuery):
-    is_message = isinstance(event, Message)
-    if is_message:
-        await event.answer(
-            "Оценки класса по предмету", reply_markup=back_kb(callback="class_menu")
-        )
-    else:
-        await event.message.edit_text(
-            "Оценки класса по предмету",
-            reply_markup=back_kb(callback="class_menu"),
-        )
         await event.answer()

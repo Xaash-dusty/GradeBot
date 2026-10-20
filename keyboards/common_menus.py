@@ -1,6 +1,8 @@
+import random
+
 from aiogram.enums import ButtonStyle
 from aiogram.types import InlineKeyboardButton
-from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 
 
 def start_menu():
@@ -8,28 +10,28 @@ def start_menu():
 
     builder.add(
         InlineKeyboardButton(
-            text="Мои оценки",
+            text="Мое меню",
             callback_data="personal_menu",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Четвертные оценки",
-            callback_data="personal_final",
+            text="Меню класса",
+            callback_data="class_menu",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Оценки класса",
-            callback_data="class_menu",
-            style=ButtonStyle.DANGER,
+            text="Мои четвертные",
+            callback_data="personal_final",
+            style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Посмотреть топ", callback_data="class_top", style=ButtonStyle.DANGER
+            text="Посмотреть топ", callback_data="class_top", style=ButtonStyle.PRIMARY
         )
     )
     # Это уже как бы быстрый лоступ с ним потом разберемся
@@ -37,13 +39,13 @@ def start_menu():
         InlineKeyboardButton(
             text="Оценки по последним кр/ср",
             callback_data="class_latest_works",
-            style=ButtonStyle.PRIMARY,
+            style=ButtonStyle.DANGER,
         )
     )
 
     builder.add(
         InlineKeyboardButton(
-            text="Профиль", callback_data="profile", style=ButtonStyle.PRIMARY
+            text="Профиль", callback_data="profile", style=ButtonStyle.DANGER
         )
     )
 
@@ -64,17 +66,30 @@ def profile_kb(is_anon: bool):
     )
     builder.add(
         InlineKeyboardButton(
-            text="Назад в меню", callback_data="home", style=ButtonStyle.PRIMARY
+            text="Оставить отзыв", callback_data="comment", style=ButtonStyle.PRIMARY
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Оставить отзыв", callback_data="comment", style=ButtonStyle.PRIMARY
+            text="Домой", callback_data="home", style=ButtonStyle.DANGER
         )
     )
 
     builder.adjust(1)
     return builder.as_markup()
+
+
+def subjects_reply_kb(subjects):
+    builder = ReplyKeyboardBuilder()
+
+    for subject in subjects:
+        builder.button(text=subject["subject"])
+
+    builder.adjust(4)
+    return builder.as_markup(
+        resize_keyboard=True,
+        input_field_placeholder=f"Пример: {random.choice(subjects)['subject']}",
+    )
 
 
 def back_kb(callback):

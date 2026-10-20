@@ -1,8 +1,6 @@
-import random
-
 from aiogram.enums import ButtonStyle
 from aiogram.types import InlineKeyboardButton
-from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 
 def personal_menu():
@@ -13,18 +11,17 @@ def personal_menu():
             text="Все оценки", callback_data="personal_marks", style=ButtonStyle.SUCCESS
         )
     )
-
     builder.add(
         InlineKeyboardButton(
-            text="Оценки по предмету",
-            callback_data="personal_subject",
+            text="Четвертные",
+            callback_data="personal_final",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Четвертные оценки",
-            callback_data="personal_final",
+            text="По предмету",
+            callback_data="personal_subject",
             style=ButtonStyle.PRIMARY,
         )
     )
@@ -35,10 +32,9 @@ def personal_menu():
             style=ButtonStyle.PRIMARY,
         )
     )
-
     builder.add(
         InlineKeyboardButton(
-            text="Назад", callback_data="home", style=ButtonStyle.DANGER
+            text="Домой", callback_data="home", style=ButtonStyle.DANGER
         )
     )
 
@@ -56,10 +52,11 @@ def personal_marks_kb():
             style=ButtonStyle.PRIMARY,
         )
     )
-
     builder.add(
         InlineKeyboardButton(
-            text="Назад", callback_data="personal_menu", style=ButtonStyle.DANGER
+            text="Вернуться в меню",
+            callback_data="personal_menu",
+            style=ButtonStyle.DANGER,
         )
     )
 
@@ -72,21 +69,19 @@ def personal_latest_kb():
 
     builder.add(
         InlineKeyboardButton(
-            text="Оценки за сегодня",
+            text="За сегодня",
             callback_data="personal_today",
-            style=ButtonStyle.PRIMARY,
+            style=ButtonStyle.SUCCESS,
         )
     )
-
     # Показать дату, работу, оценку, вес
     builder.add(
         InlineKeyboardButton(
-            text="Оценки за неделю",
+            text="За неделю",
             callback_data="personal_week",
             style=ButtonStyle.PRIMARY,
         )
     )
-
     # ср и кр за последние 2 недели. Показать дату, работу, предмет, оценку, КАКОЙ СР БАЛЛ ТОГДА БЫЛ
     builder.add(
         InlineKeyboardButton(
@@ -95,28 +90,16 @@ def personal_latest_kb():
             style=ButtonStyle.SUCCESS,
         )
     )
-
     builder.add(
         InlineKeyboardButton(
-            text="Назад", callback_data="personal_menu", style=ButtonStyle.DANGER
+            text="Вернуться в меню",
+            callback_data="personal_menu",
+            style=ButtonStyle.DANGER,
         )
     )
 
     builder.adjust(2, 1, 1)
     return builder.as_markup()
-
-
-def personal_subjects_reply_kb(subjects):
-    builder = ReplyKeyboardBuilder()
-
-    for subject in subjects:
-        builder.button(text=subject["subject"])
-
-    builder.adjust(4)
-    return builder.as_markup(
-        resize_keyboard=True,
-        input_field_placeholder=f"Пример: {random.choice(subjects)['subject']}",
-    )
 
 
 def under_personal_subject_kb(subject: str | None = None):
@@ -129,7 +112,6 @@ def under_personal_subject_kb(subject: str | None = None):
             style=ButtonStyle.SUCCESS,
         )
     )
-
     builder.add(
         InlineKeyboardButton(
             text="Посмотреть другой предмет",
@@ -137,10 +119,11 @@ def under_personal_subject_kb(subject: str | None = None):
             style=ButtonStyle.PRIMARY,
         )
     )
-
     builder.add(
         InlineKeyboardButton(
-            text="Назад в меню", callback_data="personal_menu", style=ButtonStyle.DANGER
+            text="Вернуться в меню",
+            callback_data="personal_menu",
+            style=ButtonStyle.DANGER,
         )
     )
 
@@ -153,21 +136,21 @@ def personal_final_kb():
 
     builder.add(
         InlineKeyboardButton(
-            text="К оценкам", callback_data="personal_marks", style=ButtonStyle.PRIMARY
+            text="К оценкам", callback_data="personal_marks", style=ButtonStyle.SUCCESS
         )
     )
     builder.add(
         InlineKeyboardButton(
             text="Сравнить с другими",
             callback_data="class_final",
-            style=ButtonStyle.SUCCESS,
+            style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Назад в меню", callback_data="home", style=ButtonStyle.DANGER
+            text="Вернуться в меню", callback_data="home", style=ButtonStyle.DANGER
         )
     )
 
-    builder.adjust(2, 1)
+    builder.adjust(1)
     return builder.as_markup()

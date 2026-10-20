@@ -8,17 +8,23 @@ def class_menu():
 
     builder.add(
         InlineKeyboardButton(
-            text="Средние четвертные оценки",
+            text="Оценки каждого",
+            callback_data="class_marks",
+            style=ButtonStyle.SUCCESS,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Четвертные оценки",
             callback_data="class_final",
             style=ButtonStyle.SUCCESS,
         )
     )
-    # Возможно удобно добавить reply клавиатуру со всеми предметами
     builder.add(
         InlineKeyboardButton(
-            text="Оценки по конкретному предмету",
+            text="По предмету",
             callback_data="class_subject",
-            style=ButtonStyle.SUCCESS,
+            style=ButtonStyle.PRIMARY,
         )
     )
     # Работы класса за последние 3 дня / день / последние 1-3 ср/кр работ. Кто как написал, какой вес и средний балл
@@ -32,11 +38,11 @@ def class_menu():
 
     builder.add(
         InlineKeyboardButton(
-            text="Назад", callback_data="home", style=ButtonStyle.DANGER
+            text="Домой", callback_data="home", style=ButtonStyle.DANGER
         )
     )
 
-    builder.adjust(1)
+    builder.adjust(2, 2, 1)
     return builder.as_markup()
 
 
@@ -46,16 +52,16 @@ def class_latest_kb():
     # У скольки человек какие оценки по каким предметам за сегодня - Ученик - предмет - оценка - дата
     builder.add(
         InlineKeyboardButton(
-            text="Работы за сегодня",
+            text="За сегодня",
             callback_data="class_today",
-            style=ButtonStyle.PRIMARY,
+            style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Работы за последние 3 дня",
+            text="За последние 3 дня",
             callback_data="class_early_works",
-            style=ButtonStyle.PRIMARY,
+            style=ButtonStyle.SUCCESS,
         )
     )
     # Для каждой работы: дата, вес, предмет, название. А дальше таблица: ученик - оценка - возможно ср балл или еще что-то
@@ -63,7 +69,7 @@ def class_latest_kb():
         InlineKeyboardButton(
             text="Последние кр/ср",
             callback_data="class_latest_works",
-            style=ButtonStyle.SUCCESS,
+            style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
@@ -72,5 +78,5 @@ def class_latest_kb():
         )
     )
 
-    builder.adjust(1)
+    builder.adjust(2, 1, 1)
     return builder.as_markup()
