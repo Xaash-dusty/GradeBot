@@ -31,7 +31,7 @@ def class_menu():
     builder.add(
         InlineKeyboardButton(
             text="Последние работы",
-            callback_data="class_latest_menu",
+            callback_data="class_works_menu",
             style=ButtonStyle.PRIMARY,
         )
     )
@@ -46,29 +46,29 @@ def class_menu():
     return builder.as_markup()
 
 
-def class_latest_kb():
+def class_works_kb():
     builder = InlineKeyboardBuilder()
 
     # У скольки человек какие оценки по каким предметам за сегодня - Ученик - предмет - оценка - дата
     builder.add(
         InlineKeyboardButton(
-            text="За сегодня",
-            callback_data="class_today",
+            text="С сегодня",
+            callback_data="class_works:1",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="За последние 3 дня",
-            callback_data="class_early_works",
+            text="С последних 3 дней",
+            callback_data="class_works:3",
             style=ButtonStyle.SUCCESS,
         )
     )
-    # Для каждой работы: дата, вес, предмет, название. А дальше таблица: ученик - оценка - возможно ср балл или еще что-то
+    # Для каждой работы: дата, вес, предмет, название. А дальше таблица: ученик - оценка - возможно ср балл или еще что-то. Кол-во каких оценок
     builder.add(
         InlineKeyboardButton(
             text="Последние кр/ср",
-            callback_data="class_latest_works",
+            callback_data="class_controls",
             style=ButtonStyle.PRIMARY,
         )
     )

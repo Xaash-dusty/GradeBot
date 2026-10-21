@@ -23,7 +23,7 @@ from keyboards.personal_marks_kbs import (
 router = Router()
 
 
-@router.message(Command("my_menu"))
+@router.message(Command("me"))
 @router.callback_query(F.data == "personal_menu")
 async def cmd_personal_menu(event: Message | CallbackQuery):
     is_message = isinstance(event, Message)
@@ -36,7 +36,7 @@ async def cmd_personal_menu(event: Message | CallbackQuery):
         await event.answer()
 
 
-@router.message(Command("my_marks"))
+@router.message(Command("marks"))
 @router.callback_query(F.data == "personal_marks")
 async def cmd_personal_marks(event: Message | CallbackQuery, db: Connection):
     is_message = isinstance(event, Message)
@@ -58,7 +58,7 @@ async def cmd_personal_marks(event: Message | CallbackQuery, db: Connection):
         await event.answer()
 
 
-@router.message(Command("my_marks_table"))
+@router.message(Command("marks_table"))
 @router.callback_query(F.data == "personal_marks_table")
 async def cmd_personal_marks_table(event: Message | CallbackQuery, db: Connection):
     is_message = isinstance(event, Message)
@@ -116,7 +116,7 @@ def get_count_marks(marks: list[int]) -> dict[str, int]:
     return result
 
 
-@router.message(Command("my_final"))
+@router.message(Command("final"))
 @router.callback_query(F.data == "personal_final")
 async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
     is_message = isinstance(event, Message)
