@@ -17,7 +17,7 @@ router.callback_query.middleware(GetAnonymityMiddleware())
 
 @router.message(Command("profile"))
 @router.callback_query(F.data == "profile")
-async def cmd_profile(event: Message | CallbackQuery, is_anon: bool):
+async def cmd_profile(event: Message | CallbackQuery, role: str, is_anon: bool):
     """Что писать в профиле?
     1 Пароль тебе вряд ли понадобится поэтому из соображений безопасности его тут нет. Не жди его здесь увидеть
     2 Дата регистрации аккаунта
@@ -28,37 +28,45 @@ async def cmd_profile(event: Message | CallbackQuery, is_anon: bool):
     1 Изменить статус аккаунта (изменить сообщение и вывести сверху уведомление о смене статуса callback.answer("Статус изменен"))
     2 Оставить отзыв
     """
-    is_message = isinstance(event, Message)
-    if is_message:
-        await event.answer(
-            f"Профиль\nАноним? {is_anon}",
-            reply_markup=profile_kb(is_anon=is_anon),
-        )
+    text = f"<b>Профиль</b>\n\nАнонимность <i>{'Включена' if is_anon else 'Выключена'}</i>\nТвоя роль — <i>{role}</i>"
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=profile_kb(is_anon=is_anon))
     else:
-        await event.message.edit_text(
-            f"Профиль\nАноним? {is_anon}",
-            reply_markup=profile_kb(is_anon=is_anon),
-        )
+        await event.message.edit_text(text, reply_markup=profile_kb(is_anon=is_anon))
         await event.answer()
 
 
-@router.callback_query(F.data.startswith("profile:"), F.data.endswith("anonymize"))
-async def cb_change_anonymity(callback: CallbackQuery, db: Connection, is_anon: bool):
-    action = callback.data.split(":")[1]
-    if is_anon and action == "anonymize" or not is_anon and action == "deanonymize":
-        await callback.answer("Невозможно изменить анонимность")
+@router.message(Command("anon"))
+@router.callback_query(F.data == "anonymize")
+async def cb_anonymize(
+    event: Message | CallbackQuery, db: Connection, role: str, is_anon: bool
+):
+    if is_anon:
+        await event.answer("Невозможно включить анонимность, т.к. она уже включена")
         return
-    if action == "anonymize":
-        await anonymize_account(db=db, tg_id=callback.from_user.id)
-        await callback.message.edit_text(
-            "Профиль\nАноним? True",
+
+    await anonymize_account(db=db, tg_id=event.from_user.id)
+    if isinstance(event, CallbackQuery):
+        await event.message.edit_text(
+            f"<b>Профиль</b>\n\nАнонимность <i>Включена</i>\nТвоя роль — <i>{role}</i>",
             reply_markup=profile_kb(is_anon=True),
         )
-        await callback.answer("Анонимность включена")
-    else:
-        await deanonymize_account(db=db, tg_id=callback.from_user.id)
-        await callback.message.edit_text(
-            "Профиль\nАноним? False",
+    await event.answer("Анонимность включена")
+
+
+@router.message(Command("deanon"))
+@router.callback_query(F.data == "deanonymize")
+async def cb_deanonymize(
+    event: Message | CallbackQuery, db: Connection, role: str, is_anon: bool
+):
+    if not is_anon:
+        await event.answer("Невозможно выключить анонимность, т.к. она уже выключена")
+        return
+
+    await deanonymize_account(db=db, tg_id=event.from_user.id)
+    if isinstance(event, CallbackQuery):
+        await event.message.edit_text(
+            f"<b>Профиль</b>\n\nАнонимность <i>Выключена</i>\nТвоя роль — <i>{role}</i>",
             reply_markup=profile_kb(is_anon=False),
         )
-        await callback.answer("Анонимность отключена")
+    await event.answer("Анонимность выключена")

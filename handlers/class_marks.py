@@ -1,3 +1,4 @@
+import logging
 import math
 from datetime import datetime
 
@@ -12,23 +13,30 @@ from database.get_school_data import (
     get_class_marks,
     get_class_period_works,
 )
-from keyboards.class_marks_kbs import class_menu, class_works_kb
+from keyboards.class_marks_kbs import (
+    class_controls_kb,
+    class_final_kb,
+    class_marks_kb,
+    class_menu,
+    class_works_kb,
+)
 from keyboards.common_menus import back_kb
 from middlewares.get_anonymity_mw import GetAnonymityMiddleware
 
 router = Router()
 router.message.middleware(GetAnonymityMiddleware())
 router.callback_query.middleware(GetAnonymityMiddleware())
+logger = logging.getLogger(__name__)
 
 
 @router.message(Command("class"))
 @router.callback_query(F.data == "class_menu")
 async def cmd_class_menu(event: Message | CallbackQuery):
-    is_message = isinstance(event, Message)
-    if is_message:
-        await event.answer("Меню класса", reply_markup=class_menu())
+    text = "<b>Меню класса</b>\n\nВыбери, что ты хочешь узнать"
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=class_menu())
     else:
-        await event.message.edit_text("Меню класса", reply_markup=class_menu())
+        await event.message.edit_text(text, reply_markup=class_menu())
         await event.answer()
 
 
@@ -36,12 +44,20 @@ async def cmd_class_menu(event: Message | CallbackQuery):
 @router.callback_query(F.data == "class_marks")
 async def cmd_class_marks(event: Message | CallbackQuery, db: Connection):
     rows: list[Row] = await get_class_marks(db=db)
-    persons: dict[dict] = {}
 
-    for name, p_id, subject, wa_score in rows:
-        if p_id not in persons:
-            persons[p_id] = {"name": name, "subjects": []}
-        persons[p_id]["subjects"].append((subject, wa_score))
+    if not rows:
+        await event.answer("По какой-то причине оценки не найдены")
+        logger.warning(
+            "Пользователь не смог получить оценки класса\n"
+            f"Id: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
+        )
+        return
+
+    persons: dict[dict] = {}
+    for r in rows:
+        if r["person_id"] not in persons:
+            persons[r["person_id"]] = {"name": r["name"], "subjects": []}
+        persons[r["person_id"]]["subjects"].append((r["subject"], r["wa_score"]))
 
     subject_len: int = max(len(row["subject"]) for row in rows)
     wa_len = final_len = 4
@@ -51,43 +67,46 @@ async def cmd_class_marks(event: Message | CallbackQuery, db: Connection):
         subjects: list[str] = []
         for subject, wa in p["subjects"]:
             subjects.append(
-                f"{subject:<{subject_len}} | {wa:^{wa_len}.2f} | {math.floor(wa + 0.5):^{final_len}}"
+                f"{subject:<{subject_len}} | {wa:<{wa_len}.2f} | {math.floor(wa + 0.5):<{final_len}}"
             )
         blocks.append(
             f"<b>{p['name']}</b>\n"
-            f"<pre>{'Предмет':<{subject_len}} | {'Ср':^{wa_len}} | {'Итог':^{final_len}}\n"
+            f"<pre>{'Предмет':<{subject_len}} | {'Ср':<{wa_len}} | {'Итог':<{final_len}}\n"
             f"{'\n'.join(subjects)}</pre>"
         )
 
     # Сделать пагинацию (перелистывание через инлайн)
     text = f"<b>Оценки всех учеников</b>\n\n{'\n'.join(blocks[:5])}"
     if isinstance(event, Message):
-        await event.answer(text, reply_markup=back_kb(callback="class_menu"))
+        await event.answer(text, reply_markup=class_marks_kb())
     else:
-        await event.message.edit_text(text, reply_markup=back_kb(callback="class_menu"))
+        await event.message.edit_text(text, reply_markup=class_marks_kb())
         await event.answer()
 
 
 @router.message(Command("class_works"))
-@router.callback_query(F.data == "class_works_menu")
+@router.callback_query(F.data == "class_works")
 async def cmd_class_works_menu(event: Message | CallbackQuery):
-    is_message = isinstance(event, Message)
-    if is_message:
-        await event.answer(
-            "Последние оценки и работы класса (Меню)", reply_markup=class_works_kb()
-        )
+    text = "<b>Работы класса</b>\n\nВыбери, что ты хочешь узнать"
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=class_works_kb())
     else:
-        await event.message.edit_text(
-            "Последние оценки и работы класса (Меню)", reply_markup=class_works_kb()
-        )
+        await event.message.edit_text(text, reply_markup=class_works_kb())
         await event.answer()
 
 
 @router.callback_query(F.data.startswith("class_works:"))
 async def cb_class_works(callback: CallbackQuery, db: Connection):
-    period = callback.data.split(":")[1]
+    period = int(callback.data.split(":")[1])
     rows: list[Row] = await get_class_period_works(db=db, period=period)
-    blocks: list[str] = []
+
+    if not rows:
+        await callback.answer(
+            f"За {'сегодня' if period == 1 else 'последнюю неделю'} у класса не было ни 1 работы"
+        )
+        return
+
+    blocks: list[str] = ["<b>Последние работы класса</b>"]
     for r in rows:
         date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
         blocks.append(
@@ -96,9 +115,8 @@ async def cb_class_works(callback: CallbackQuery, db: Connection):
             f"✔Оценок: {r['c_marks']}  |  ✔Пятерок: {r['c_fives']}  |  ✔Четверок: {r['c_fours']}\n"
             f"✔Троек: {r['c_threes']}  |  ✔Двоек: {r['c_twos']}  |  ✔Единиц: {r['c_ones']}"
         )
-    text: str = f"<b>Последние работы класса</b>\n\n{'\n\n'.join(blocks)}"
     await callback.message.edit_text(
-        text, reply_markup=back_kb(callback="class_works_menu")
+        "\n\n".join(blocks), reply_markup=back_kb(callback="class_works")
     )
     await callback.answer()
 
@@ -106,7 +124,12 @@ async def cb_class_works(callback: CallbackQuery, db: Connection):
 @router.callback_query(F.data.startswith("class_controls"))
 async def cb_class_controls(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_class_controls(db=db)
-    blocks: list[str] = []
+
+    if not rows:
+        await callback.answer("У класса не было ни 1 работы за последнее время")
+        return
+
+    blocks: list[str] = ["<b>Последние контрольные класса</b>"]
     for r in rows:
         date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
         blocks.append(
@@ -115,9 +138,8 @@ async def cb_class_controls(callback: CallbackQuery, db: Connection):
             f"✔Оценок: {r['c_marks']}  |  ✔Пятерок: {r['c_fives']}  |  ✔Четверок: {r['c_fours']}\n"
             f"✔Троек: {r['c_threes']}  |  ✔Двоек: {r['c_twos']}  |  ✔Единиц: {r['c_ones']}"
         )
-    text: str = f"<b>Последние контрольные класса</b>\n\n{'\n\n'.join(blocks)}"
     await callback.message.edit_text(
-        text, reply_markup=back_kb(callback="class_works_menu")
+        "\n\n".join(blocks), reply_markup=class_controls_kb()
     )
     await callback.answer()
 
@@ -125,21 +147,29 @@ async def cb_class_controls(callback: CallbackQuery, db: Connection):
 @router.message(Command("class_final"))
 @router.callback_query(F.data == "class_final")
 async def cmd_class_final(event: Message | CallbackQuery, db: Connection):
-    is_message = isinstance(event, Message)
     rows: list[Row] = await get_class_final(db=db, tg_id=event.from_user.id)
+
+    if not rows:
+        await event.answer("По какой-то причине четвертные оценки класса не найдены")
+        logger.warning(
+            "Пользователь не смог получить четвертные оценки класса\n"
+            f"Id: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
+        )
+        return
+
     max_subject_len: int = max(len(row["subject"]) for row in rows)
     lines: list[str] = [
         f"{'Предмет':<{max_subject_len}} | {'Ср в классе':<12} | {'Твой':<4} | Разница"
     ]
-    for subject, class_avg, my_avg in rows:
-        diff: float = my_avg - class_avg
+    for r in rows:
+        diff: float = r["my_avg"] - r["class_avg"]
         lines.append(
-            f"{subject:<{max_subject_len}} | {class_avg:<12.2f} | {my_avg:<4.2f} | {diff:+.2f}"
+            f"{r['subject']:<{max_subject_len}} | {r['class_avg']:<12.2f} | {r['my_avg']:<4.2f} | {diff:+.2f}"
         )
 
     text = f"<b>{'Четвертные оценки класса'}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
-    if is_message:
-        await event.answer(text, reply_markup=back_kb(callback="class_menu"))
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=class_final_kb())
     else:
-        await event.message.edit_text(text, reply_markup=back_kb(callback="class_menu"))
+        await event.message.edit_text(text, reply_markup=class_final_kb())
         await event.answer()

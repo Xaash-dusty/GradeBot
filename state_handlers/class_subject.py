@@ -9,8 +9,8 @@ from database.get_school_data import (
     get_class_subject_marks,
     get_subjects,
 )
-from keyboards.class_marks_kbs import class_menu
-from keyboards.common_menus import back_kb, subjects_reply_kb
+from keyboards.class_marks_kbs import class_menu, class_subject_kb
+from keyboards.common_menus import subjects_reply_kb
 
 router = Router()
 
@@ -33,31 +33,26 @@ async def cmd_cancel(message: Message, state: FSMContext):
 async def cmd_class_subject(
     event: Message | CallbackQuery, db: Connection, state: FSMContext
 ):
-    is_message = isinstance(event, Message)
     subjects = await get_subjects(db=db)
-    if is_message:
-        await event.answer(
-            "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel",
-            reply_markup=subjects_reply_kb(subjects),
-        )
+    text = "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel"
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=subjects_reply_kb(subjects))
     else:
         await event.message.delete()
-        await event.message.answer(
-            "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel",
-            reply_markup=subjects_reply_kb(subjects),
-        )
+        await event.message.answer(text, reply_markup=subjects_reply_kb(subjects))
         await event.answer()
 
     await state.set_state(ClassSubjectState.waiting_for_subject)
 
 
 @router.message(ClassSubjectState.waiting_for_subject, F.text, ~F.text.startswith("/"))
-async def on_subject(message: Message, state: FSMContext, db: Connection):
-    subject: str = message.text
+@router.callback_query(F.data.startswith("class_subject:"), StateFilter(None))
+async def on_subject(event: Message | CallbackQuery, state: FSMContext, db: Connection):
+    subject: str = event.text if isinstance(event, Message) else event.data.split(":")[1]
     rows: list[Row] = await get_class_subject_marks(db=db, subject=subject)
 
     if not rows:
-        await message.answer(
+        await event.answer(
             "Такого предмета нет. Выбери корректный предмет, используя клавиатуру, или отмени /cancel"
         )
         return
@@ -65,12 +60,19 @@ async def on_subject(message: Message, state: FSMContext, db: Connection):
     max_name_len: int = max(len(row["name"]) for row in rows)
     lines: list[str] = [f"{'Ученик':<{max_name_len}} | {'Оценки':<25} | Ср.вз"]
 
-    for name, marks, wa_score in rows:
-        lines.append(f"{name:<{max_name_len}} | {marks:<25} | {wa_score:.2f}")
+    for r in rows:
+        lines.append(
+            f"{r['name']:<{max_name_len}} | {r['marks']:<25} | {r['wa_score']:.2f}"
+        )
 
     text = f"<b>Оценки класса. {subject}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
-    await message.answer(text, reply_markup=ReplyKeyboardRemove())
-    await message.answer("И еще меню", reply_markup=back_kb(callback="class_menu"))
+    # Меню класса, мои оценки по "предмет", домой
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=class_subject_kb(subject))
+        msg: Message = await event.answer("...", reply_markup=ReplyKeyboardRemove())
+        await msg.delete()
+    else:
+        await event.message.edit_text(text, reply_markup=class_subject_kb(subject))
     await state.clear()
 
 

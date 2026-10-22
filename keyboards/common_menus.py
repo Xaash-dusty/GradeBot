@@ -24,32 +24,25 @@ def start_menu():
     )
     builder.add(
         InlineKeyboardButton(
-            text="Мои четвертные",
+            text="Мои четвертные оценки",
             callback_data="personal_final",
             style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Посмотреть топ", callback_data="class_top", style=ButtonStyle.PRIMARY
+            text="Последние кр/ср",
+            callback_data="class_controls",
+            style=ButtonStyle.PRIMARY,
         )
     )
-    # Это уже как бы быстрый лоступ с ним потом разберемся
-    builder.add(
-        InlineKeyboardButton(
-            text="Оценки по последним кр/ср",
-            callback_data="class_latest_works",
-            style=ButtonStyle.DANGER,
-        )
-    )
-
     builder.add(
         InlineKeyboardButton(
             text="Профиль", callback_data="profile", style=ButtonStyle.DANGER
         )
     )
 
-    builder.adjust(2, 2, 1, 1)
+    builder.adjust(2, 1, 1, 1)
 
     return builder.as_markup()
 
@@ -60,13 +53,13 @@ def profile_kb(is_anon: bool):
     builder.add(
         InlineKeyboardButton(
             text=f"{'Выключить' if is_anon else 'Включить'} анонимность",
-            callback_data=f"profile:{'deanonymize' if is_anon else 'anonymize'}",
+            callback_data=f"{'deanonymize' if is_anon else 'anonymize'}",
             style=ButtonStyle.DANGER if is_anon else ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Оставить отзыв", callback_data="comment", style=ButtonStyle.PRIMARY
+            text="Оставить комментарий", callback_data="comment", style=ButtonStyle.PRIMARY
         )
     )
     builder.add(
@@ -92,12 +85,12 @@ def subjects_reply_kb(subjects):
     )
 
 
-def back_kb(callback):
+def back_kb(callback: str, text: str = "Назад"):
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="Назад", callback_data=callback, style=ButtonStyle.DANGER
+            text=text, callback_data=callback, style=ButtonStyle.DANGER
         )
     )
 

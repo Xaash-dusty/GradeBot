@@ -1,3 +1,4 @@
+import logging
 import math
 from datetime import datetime
 
@@ -7,29 +8,30 @@ from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection, Row
 
 from database.get_school_data import (
+    get_user_controls,
     get_user_final,
-    get_user_latest_works,
     get_user_marks,
-    get_user_period_marks,
+    get_user_period_works,
 )
 from keyboards.common_menus import back_kb
 from keyboards.personal_marks_kbs import (
+    personal_controls_kb,
     personal_final_kb,
-    personal_latest_kb,
     personal_marks_kb,
+    personal_marks_table_kb,
     personal_menu,
+    personal_works_kb,
 )
 
 router = Router()
+logger = logging.getLogger(__name__)
 
 
 @router.message(Command("me"))
 @router.callback_query(F.data == "personal_menu")
 async def cmd_personal_menu(event: Message | CallbackQuery):
-    is_message = isinstance(event, Message)
-    # Можно наполнить сообщение объяснениями каждой кнопки каждого действия
-    text = f"<b>{'Мои оценки':^90}</b>\n\nВыбери, что ты хочешь узнать"
-    if is_message:
+    text = "<b>Мои оценки</b>\n\nВыбери, что ты хочешь узнать"
+    if isinstance(event, Message):
         await event.answer(text, reply_markup=personal_menu())
     else:
         await event.message.edit_text(text, reply_markup=personal_menu())
@@ -39,54 +41,66 @@ async def cmd_personal_menu(event: Message | CallbackQuery):
 @router.message(Command("marks"))
 @router.callback_query(F.data == "personal_marks")
 async def cmd_personal_marks(event: Message | CallbackQuery, db: Connection):
-    is_message = isinstance(event, Message)
-
     rows: list[Row] = await get_user_marks(db=db, tg_id=event.from_user.id)
-    blocks: list[str] = []
-    for subject, marks, wa_score in rows:
-        total = math.floor(float(wa_score) + 0.5)
-        # Все же лучше писать вес у каждой оценки
+
+    if not rows:
+        await event.answer("По какой-то причине оценки не найдены")
+        logger.warning(
+            "Пользователь не смог получить свои оценки\n"
+            f"Id: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
+        )
+        return
+
+    blocks: list[str] = ["<b>Мои оценки</b>"]
+    for r in rows:
+        total = math.floor(float(r["wa_score"]) + 0.5)
         blocks.append(
-            f"<b>{subject} — {wa_score:.2f} (ср.взвеш) — {total}</b>\n<i>Оценки: {marks}</i>"
+            f"<b>{r['subject']} — {r['wa_score']:.2f} (ср.взвеш) — {total}</b>\n<i>Оценки: {r['marks']}</i>"
         )
 
-    text = f"<b>{'Мои оценки':^90}</b>\n\n{'\n\n'.join(blocks)}"
-    if is_message:
-        await event.answer(text, reply_markup=personal_marks_kb())
+    if isinstance(event, Message):
+        await event.answer("\n\n".join(blocks), reply_markup=personal_marks_kb())
     else:
-        await event.message.edit_text(text, reply_markup=personal_marks_kb())
+        await event.message.edit_text(
+            "\n\n".join(blocks), reply_markup=personal_marks_kb()
+        )
         await event.answer()
 
 
 @router.message(Command("marks_table"))
 @router.callback_query(F.data == "personal_marks_table")
 async def cmd_personal_marks_table(event: Message | CallbackQuery, db: Connection):
-    is_message = isinstance(event, Message)
-
     rows: list[Row] = await get_user_marks(db=db, tg_id=event.from_user.id)
+
+    if not rows:
+        await event.answer("По какой-то причине оценки не найдены")
+        logger.warning(
+            "Пользователь не смог получить свои оценки\n"
+            f"Id: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
+        )
+        return
+
     max_subject_len: int = max(len(row["subject"]) for row in rows)
-    lines: list[str] = [
-        f"{'Предмет':<{max_subject_len}} | {'Оценки':<25} | Ср.вз"
-    ]
+    lines: list[str] = [f"{'Предмет':<{max_subject_len}} | {'Оценки':<25} | Ср.вз"]
 
     for r in rows:
         lines.append(
             f"{r['subject']:<{max_subject_len}} | {r['marks']:<25} | {r['wa_score']:.2f}"
         )
 
-    text = f"<b>{'Мои оценки'}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
-    if is_message:
-        await event.answer(text, reply_markup=back_kb(callback="personal_marks"))
+    text = f"<b>Мои оценки</b>\n\n<pre>{'\n'.join(lines)}</pre>"
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=personal_marks_table_kb())
     else:
-        await event.message.edit_text(
-            text, reply_markup=back_kb(callback="personal_marks")
-        )
+        await event.message.edit_text(text, reply_markup=personal_marks_table_kb())
         await event.answer()
 
 
 def get_total_marks(rows: list[Row], totals: list[int]) -> list[str]:
     max_subject_len: int = max(len(row["subject"]) for row in rows)
-    lines: list[str] = [f"<b>{'Предмет':<{max_subject_len}} | {'Средний взвешенный':<18} | Итог</b>"]
+    lines: list[str] = [
+        f"{'Предмет':<{max_subject_len}} | {'Средний взвешенный':<18} | Итог"
+    ]
     for r, total in zip(rows, totals):
         lines.append(
             f"{r['subject']:<{max_subject_len}} | {r['wa_score']:<18.2f} | {total}"
@@ -94,7 +108,7 @@ def get_total_marks(rows: list[Row], totals: list[int]) -> list[str]:
     return lines
 
 
-def get_count_marks(marks: list[int]) -> dict[str, int]:
+def get_count_marks(marks: list[int]) -> list[str]:
     fives, fours, threes, twos, ones = (
         marks.count(5),
         marks.count(4),
@@ -119,85 +133,102 @@ def get_count_marks(marks: list[int]) -> dict[str, int]:
 @router.message(Command("final"))
 @router.callback_query(F.data == "personal_final")
 async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
-    is_message = isinstance(event, Message)
+    rows: list[Row] = await get_user_final(db=db, tg_id=event.from_user.id)
 
-    raw_marks: list[Row] = await get_user_final(db=db, tg_id=event.from_user.id)
-    results: list[str] = [f"<b>{'Четвертные оценки'.center(90)}</b>\n\n"]
-    totals: list[int] = [math.floor(float(r["wa_score"]) + 0.5) for r in raw_marks]
+    if not rows:
+        await event.answer("По какой-то причине четвертные оценки не найдены")
+        logger.warning(
+            "Пользователь не смог получить свои четвертные оценки\n"
+            f"Id: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
+        )
+        return
 
-    total_marks = f"<pre>{'\n'.join(get_total_marks(raw_marks, totals))}</pre>\n\n"
+    results: list[str] = ["<b>Четвертные оценки</b>\n"]
+    totals: list[int] = [math.floor(float(r["wa_score"]) + 0.5) for r in rows]
+
+    total_marks = f"<pre>{'\n'.join(get_total_marks(rows, totals))}</pre>"
     results.append(total_marks)
 
-    absolute_score = f"Общий средний балл {sum(totals) / len(totals)}\n"
+    absolute_score = f"Общий средний балл {sum(totals) / len(totals)}"
     results.append(absolute_score)
 
-    count_marks = f"{'\n'.join(get_count_marks(totals))}\n\n"
+    count_marks = f"{'\n'.join(get_count_marks(totals))}"
     results.append(count_marks)
-    if is_message:
-        await event.answer("".join(results), reply_markup=personal_final_kb())
+    if isinstance(event, Message):
+        await event.answer("\n".join(results), reply_markup=personal_final_kb())
     else:
         await event.message.edit_text(
-            "".join(results), reply_markup=personal_final_kb()
+            "\n".join(results), reply_markup=personal_final_kb()
         )
         await event.answer()
 
 
-@router.message(Command("my_latest"))
-@router.callback_query(F.data == "personal_latest_menu")
-async def cmd_personal_latest_menu(event: Message | CallbackQuery):
-    is_message = isinstance(event, Message)
-    if is_message:
+@router.message(Command("works"))
+@router.callback_query(F.data == "personal_works")
+async def cmd_personal_works_menu(event: Message | CallbackQuery):
+    text = "<b>Мои последние работы</b>\n\nВыбери, что ты хочешь узнать"
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=personal_works_kb())
+    else:
+        await event.message.edit_text(text, reply_markup=personal_works_kb())
+        await event.answer()
+
+
+@router.message(Command("today"))
+@router.callback_query(F.data.startswith("personal_works:"))
+async def cb_personal_works(event: Message | CallbackQuery, db: Connection):
+    period = int(event.data.split(":")[1]) if isinstance(event, CallbackQuery) else 1
+    rows: list[Row] = await get_user_period_works(
+        db=db, tg_id=event.from_user.id, period=period
+    )
+
+    if not rows:
         await event.answer(
-            "Меню моих последних работ", reply_markup=personal_latest_kb()
+            f"За {'сегодня' if period == 1 else 'последнюю неделю'} у тебя не было ни 1 работы"
+        )
+        return
+
+    blocks: list[str] = [
+        f"<b>Мои работы за {'сегодня' if period == 1 else 'неделю'}</b>"
+    ]
+    for r in rows:
+        date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
+        blocks.append(
+            f"📊 <b>{r['subject'].title()} | Оценка: {r['mark']}</b> (вес: {r['weight']}) | 🗓 {date}\n"
+            f"└ <i>Тип:</i> {r['type']}\n"
+            f"└ <i>Тема:</i> {r['title']}"
+        )
+    if isinstance(event, Message):
+        await event.answer(
+            "\n\n".join(blocks), reply_markup=back_kb(callback="personal_works")
         )
     else:
         await event.message.edit_text(
-            "Меню моих последних работ", reply_markup=personal_latest_kb()
+            "\n\n".join(blocks),
+            reply_markup=back_kb(callback="personal_works"),
         )
         await event.answer()
 
 
-@router.callback_query(F.data.in_({"personal_today", "personal_week"}))
-async def cb_personal_latest_marks(callback: CallbackQuery, db: Connection):
-    period_str = callback.data.split("_")[1]
-    period = 1 if period_str == "today" else 7
-    rows: list[Row] = await get_user_period_marks(
-        db=db, tg_id=callback.from_user.id, period=period
-    )
-    blocks: list[str] = []
-    for subject, mark, weight, type, title, date in rows:
-        date = datetime.fromisoformat(date).strftime("%d.%m")
-        blocks.append(
-            f"📊 <b>{subject.title()} | Оценка: {mark}</b> (вес: {weight}) | 🗓 {date}\n"
-            f"└ <i>Тип:</i> {type}\n"
-            f"└ <i>Тема:</i> {title}"
-        )
-    if blocks:
-        text = f"<b>Мои оценки за неделю</b>\n\n\n{'\n\n'.join(blocks)}"
-    else:
-        text = f"За {'сегодня' if period == 1 else 'последнюю неделю'} у тебя не получено ни 1 оценки"
-    await callback.message.edit_text(
-        text, reply_markup=back_kb(callback="personal_latest_menu")
-    )
-    await callback.answer()
+@router.callback_query(F.data == "personal_controls")
+async def cb_personal_controls(callback: CallbackQuery, db: Connection):
+    rows: list[Row] = await get_user_controls(db=db, tg_id=callback.from_user.id)
 
-
-@router.callback_query(F.data == "personal_latest_works")
-async def cb_personal_latest_works(callback: CallbackQuery, db: Connection):
-    rows = await get_user_latest_works(db=db, tg_id=callback.from_user.id)
-    blocks: list[str] = []
-    for subject, mark, weight, type, title, date in rows:
-        date = datetime.fromisoformat(date).strftime("%d.%m")
-        blocks.append(
-            f"📊 <b>{subject.title()} | Оценка: {mark}</b> (вес: {weight}) | 🗓 {date}\n"
-            f"└ <i>Тип:</i> {type}\n"
-            f"└ <i>Тема:</i> {title}"
+    if not rows:
+        await callback.answer(
+            "У тебя давно не было контрольных и самостоятельных работ"
         )
-    if blocks:
-        text = f"<b>Последние кр и ср</b>\n\n\n{'\n\n'.join(blocks)}"
-    else:
-        text = "У тебя давно не было контрольных и самостоятельных работ"
+        return
+
+    blocks: list[str] = ["<b>Мои последние кр/ср</b>"]
+    for r in rows:
+        date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
+        blocks.append(
+            f"📊 <b>{r['subject'].title()} | Оценка: {r['mark']}</b> (вес: {r['weight']}) | 🗓 {date}\n"
+            f"└ <i>Тип:</i> {r['type']}\n"
+            f"└ <i>Тема:</i> {r['title']}"
+        )
     await callback.message.edit_text(
-        text, reply_markup=back_kb(callback="personal_latest_menu")
+        "\n\n".join(blocks), reply_markup=personal_controls_kb()
     )
     await callback.answer()

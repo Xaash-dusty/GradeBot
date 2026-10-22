@@ -1,6 +1,6 @@
 from aiogram import F, Router
 from aiogram.enums import ButtonStyle
-from aiogram.filters import Command, CommandStart, StateFilter
+from aiogram.filters import Command, StateFilter
 from aiogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
@@ -13,14 +13,12 @@ from keyboards.common_menus import start_menu
 router = Router()
 
 
-@router.message(CommandStart(), StateFilter(None))
+@router.message(Command("start", "home"), StateFilter(None))
 @router.callback_query(F.data == "home", StateFilter(None))
 async def cmd_start(event: Message | CallbackQuery):
-    is_message = isinstance(event, Message)
-
     text = "Привет, здесь ты можешь отслеживать свои оценки и сравнивать их с оценками других. Помимо обычного просмотра оценок тут есть и другие интересные и полезные фичи, которые ты обязательно должен попробовать\n\nПрямо сейчас ты уже можешь посмотреть сегодняшние оценки или увидеть рейтинг среднего балла всего класса по физике. Выбери, что хочешь из меню ниже\nДля вызова справки /help"
 
-    if is_message:
+    if isinstance(event, Message):
         await event.answer(text, reply_markup=start_menu())
     else:
         await event.message.edit_text(text, reply_markup=start_menu())
@@ -30,15 +28,32 @@ async def cmd_start(event: Message | CallbackQuery):
 @router.message(Command("help"), StateFilter(None))
 async def cmd_help(message: Message):
     text = """Инструкции по использованию бота
-/start - Запуск бота
-/cancel - Отменить форму
-/my_menu - Мои оценки (меню)
-/my_marks - Все мои оценки
-/my_marks_table - Все мои оценки (в виде таблицы)
-/my_subject - Получить подробную информацию о своих оценках по предмету
-/my_final - Итоговые оценки и небольшой анализ
-/profile - Профиль
+/start, /home - Начальное меню
 /help - Вызвать данную справку
+/cancel - Отменить форму
+
+/profile - Профиль
+/anon - Включить анонимность
+/deanon - Выключить анонимность
+
+
+/me - Мое меню
+
+/marks - Все мои оценки
+/marks_table - Все мои оценки (в виде таблицы)
+/subject - Мои оценки по предмету
+/works - Мои работы (меню)
+/final - Мои четвертные оценки
+/today - Мои сегодняшние оценки
+
+
+/class - Меню класса
+
+/class_marks - Оценки класса
+/class_subject - Оценки класса по предмету
+/class_works - Работы класса (меню)
+/class_final - Четвертные оценки класса
+
 
 Связаться со мной — @Xaash_dusty
 """

@@ -14,7 +14,7 @@ from database.get_school_data import (
 from keyboards.common_menus import subjects_reply_kb
 from keyboards.personal_marks_kbs import (
     personal_menu,
-    under_personal_subject_kb,
+    personal_subject_kb,
 )
 
 router = Router()
@@ -33,7 +33,7 @@ async def cmd_cancel(message: Message, state: FSMContext):
     await state.clear()
 
 
-@router.message(Command("my_subject"), StateFilter(None))
+@router.message(Command("subject"), StateFilter(None))
 @router.callback_query(F.data == "personal_subject", StateFilter(None))
 async def cmd_personal_subject(
     event: Message | CallbackQuery, db: Connection, state: FSMContext
@@ -59,14 +59,15 @@ async def cmd_personal_subject(
 @router.message(
     PersonalSubjectState.waiting_for_subject, F.text, ~F.text.startswith("/")
 )
-async def on_subject(message: Message, state: FSMContext, db: Connection):
-    subject: str = message.text
+@router.callback_query(F.data.startswith("personal_subject:"), StateFilter(None))
+async def on_subject(event: Message | CallbackQuery, state: FSMContext, db: Connection):
+    subject: str = event.text if isinstance(event, Message) else event.data.split(":")[1]
     rows: list[Row] = await get_user_subject_marks(
-        db=db, tg_id=message.from_user.id, subject=subject
+        db=db, tg_id=event.from_user.id, subject=subject
     )
 
     if not rows:
-        await message.answer(
+        await event.answer(
             "Такого предмета нет. Выбери корректный предмет, используя клавиатуру, или отмени /cancel"
         )
         return
@@ -82,11 +83,12 @@ async def on_subject(message: Message, state: FSMContext, db: Connection):
         )
 
     text = f"<b>Мои оценки. {subject}</b>\n\n{'\n'.join(blocks)}"
-    await message.answer(text, reply_markup=ReplyKeyboardRemove())
-    await message.answer(
-        f"Ты можешь сравнить свои оценки по предмету '{subject}' с другими учениками",
-        reply_markup=under_personal_subject_kb(),
-    )
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=personal_subject_kb(subject))
+        msg: Message = await event.answer("...", reply_markup=ReplyKeyboardRemove())
+        await msg.delete()
+    else:
+        await event.message.edit_text(text, reply_markup=personal_subject_kb(subject))
     await state.clear()
 
 

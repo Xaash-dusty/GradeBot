@@ -48,7 +48,7 @@ async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> li
         return rows
 
 
-async def get_user_period_marks(db: Connection, tg_id: int, period: int) -> list[Row]:
+async def get_user_period_works(db: Connection, tg_id: int, period: int) -> list[Row]:
     query = """
         SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
             wt.title AS type, l.title AS title, l.date AS date
@@ -68,7 +68,7 @@ async def get_user_period_marks(db: Connection, tg_id: int, period: int) -> list
         return rows
 
 
-async def get_user_latest_works(db: Connection, tg_id: int):
+async def get_user_controls(db: Connection, tg_id: int):
     query = """
         SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
             wt.title AS type, l.title AS title, l.date AS date
@@ -102,30 +102,6 @@ async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
             INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
         WHERE ua.telegram_id = ?
         GROUP BY s.subject_id
-        ORDER BY subject
-        """
-    async with db.execute(query, (tg_id,)) as cursor:
-        rows = await cursor.fetchall()
-        return rows
-
-
-async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
-    query = """
-        WITH students_avgs AS (
-            SELECT p.person_id, ua.telegram_id AS tg_id, s.subject_id, s.name AS subject,
-                SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS avg_mark
-            FROM marks AS m
-                INNER JOIN persons AS p ON p.person_id = m.person_id
-                INNER JOIN works AS w ON w.work_id = m.work_id
-                INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
-                INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
-                INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-                LEFT JOIN user_accounts AS ua ON ua.person_id = p.person_id
-            GROUP BY p.person_id, s.subject_id
-            )
-        SELECT subject, AVG(avg_mark) AS class_avg, MAX(CASE WHEN tg_id = ? THEN avg_mark END) AS my_avg
-        FROM students_avgs
-        GROUP BY subject_id
         ORDER BY subject
         """
     async with db.execute(query, (tg_id,)) as cursor:
@@ -206,7 +182,7 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
         return rows
 
 
-async def get_class_period_works(db: Connection, period: int | str) -> list[Row]:
+async def get_class_period_works(db: Connection, period: int) -> list[Row]:
     query = """
         SELECT 
             l.date,
@@ -260,5 +236,29 @@ async def get_class_controls(db: Connection) -> list[Row]:
         LIMIT 7
         """
     async with db.execute(query) as cursor:
+        rows = await cursor.fetchall()
+        return rows
+
+
+async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
+    query = """
+        WITH students_avgs AS (
+            SELECT p.person_id, ua.telegram_id AS tg_id, s.subject_id, s.name AS subject,
+                SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS avg_mark
+            FROM marks AS m
+                INNER JOIN persons AS p ON p.person_id = m.person_id
+                INNER JOIN works AS w ON w.work_id = m.work_id
+                INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+                INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
+                INNER JOIN subjects AS s ON s.subject_id = l.subject_id
+                LEFT JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            GROUP BY p.person_id, s.subject_id
+            )
+        SELECT subject, AVG(avg_mark) AS class_avg, MAX(CASE WHEN tg_id = ? THEN avg_mark END) AS my_avg
+        FROM students_avgs
+        GROUP BY subject_id
+        ORDER BY subject
+        """
+    async with db.execute(query, (tg_id,)) as cursor:
         rows = await cursor.fetchall()
         return rows
