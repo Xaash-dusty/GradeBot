@@ -94,6 +94,7 @@ async def main():
 
     DB_DIR = Path(__file__).resolve().parent / "data" / "database.db"
     async with aiosqlite.connect(DB_DIR) as db:
+        await db.execute("PRAGMA foreign_keys = ON")
         db.row_factory = aiosqlite.Row
         await init_db(db=db)
         asyncio.create_task(periodic_update(db=db, interval=120))

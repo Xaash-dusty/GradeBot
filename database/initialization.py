@@ -1,39 +1,55 @@
 import asyncio
+import hashlib
 import logging
-import secrets
-import string
+import os
 from pathlib import Path
 
 import aiosqlite
+from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
 
+load_dotenv()
+PASSWORD_SALT = os.getenv("PASSWORD_SALT")
+if PASSWORD_SALT is None:
+    logger.critical("The PASSWORD_SALT is not set")
+    raise RuntimeError("The PASSWORD_SALT is not found")
+
+
+def calculate_stable_password(person_id: int) -> str:
+    """Вычисляет всегда одинаковый пароль для конкретного person_id."""
+    raw_string = f"{person_id}:{PASSWORD_SALT}"
+
+    # Кодируем строку в байты (хэш-функции работают только с байтами)
+    string_bytes = raw_string.encode("utf-8")
+
+    # Хэшируем с помощью алгоритма SHA-256
+    hash_object = hashlib.sha256(string_bytes)
+
+    # Получаем хэш в виде строки из букв и цифр (длиной 64 символа)
+    hex_digest = hash_object.hexdigest()
+
+    return hex_digest[:8]
+
 
 async def populate_person_passwords(db: aiosqlite.Connection) -> None:
-    async with db.execute("""SELECT p.person_id FROM persons AS p
+    async with db.execute("""
+        SELECT p.person_id FROM persons AS p
         LEFT JOIN person_passwords AS pp ON pp.person_id = p.person_id
         WHERE pp.person_id IS NULL
     """) as cursor:
         rows = await cursor.fetchall()
+
     if not rows:
         return
 
+    # Получаем person_id тех, кому нужен пароль
     person_ids = [row["person_id"] for row in rows]
 
-    async with db.execute("SELECT password FROM person_passwords") as cursor:
-        rows = await cursor.fetchall()
-        existing_passwords = {row[0] for row in rows}
-
-    passwords = set()
-
-    while len(passwords) < len(person_ids):
-        password = "".join(
-            secrets.choice(string.ascii_letters + string.digits) for _ in range(8)
-        )
-        if password not in existing_passwords:
-            passwords.add(password)
-
-    data = list(zip(person_ids, passwords))
+    data = []
+    for p_id in person_ids:
+        password = calculate_stable_password(p_id)
+        data.append((p_id, password))
 
     await db.executemany(
         "INSERT INTO person_passwords (person_id, password) VALUES (?, ?)", data

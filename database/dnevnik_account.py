@@ -65,5 +65,6 @@ async def is_valid_person_id(db: Connection, person_id: int) -> bool:
             WHERE p.person_id = ?"""
     async with db.execute(query, (person_id,)) as cursor:
         row = await cursor.fetchone()
-        logger.error(f"Привязанный id: {row['linked_id']}")
+        if row is not None and row["linked_id"] is not None:
+            logger.error(f"Привязанный id: {row['linked_id']}")
         return row is not None and row["linked_id"] is None
