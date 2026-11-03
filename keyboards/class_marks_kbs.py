@@ -75,7 +75,7 @@ def class_subject_kb(subject: str):
 
     builder.add(
         InlineKeyboardButton(
-            text=f"Мои оценки по '{subject}'",
+            text=f"Мои оценки по предмету {subject}",
             callback_data=f"personal_subject:{subject}",
             style=ButtonStyle.SUCCESS,
         )

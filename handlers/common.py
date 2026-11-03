@@ -55,6 +55,7 @@ async def cmd_help(message: Message):
 /class_final - Четвертные оценки класса
 
 
+/comment (пока нерабочая) - Оставить отзыв
 Связаться со мной — @Xaash_dusty
 """
     await message.answer(text)
