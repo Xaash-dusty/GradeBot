@@ -60,7 +60,7 @@ async def cmd_class_marks(event: Message | CallbackQuery, db: Connection):
         persons[r["person_id"]]["subjects"].append((r["subject"], r["wa_score"]))
 
     subject_len: int = max(len(row["subject"]) for row in rows)
-    wa_len = final_len = 4
+    wa_len = final_len = 6
     blocks: list[str] = []
 
     for p in persons.values():
@@ -71,7 +71,7 @@ async def cmd_class_marks(event: Message | CallbackQuery, db: Connection):
             )
         blocks.append(
             f"<b>{p['name']}</b>\n"
-            f"<pre>{'Предмет':<{subject_len}} | {'Ср':<{wa_len}} | {'Итог':<{final_len}}\n"
+            f"<pre>{'Предмет':<{subject_len}} | {'Взвеш':<{wa_len}} | {'Итог':<{final_len}}\n"
             f"{'\n'.join(subjects)}</pre>"
         )
 
@@ -157,15 +157,24 @@ async def cmd_class_final(event: Message | CallbackQuery, db: Connection):
         )
         return
 
-    max_subject_len: int = max(len(row["subject"]) for row in rows)
+    subject_len: int = max(len(row["subject"]) for row in rows)
     lines: list[str] = [
-        f"{'Предмет':<{max_subject_len}} | {'Ср в классе':<12} | {'Твой':<4} | Разница"
+        f"{'Предмет':<{subject_len}} | {'Ср в классе':<12} | {'Твой':<4} | Разница"
     ]
     for r in rows:
-        diff: float = r["my_avg"] - r["class_avg"]
-        lines.append(
-            f"{r['subject']:<{max_subject_len}} | {r['class_avg']:<12.2f} | {r['my_avg']:<4.2f} | {diff:+.2f}"
-        )
+        sub_str = f"{r['subject']:<{subject_len}}"
+
+        if r["class_avg"] is None:
+            lines.append(
+                f"{sub_str} | {'Нет оценок':<12} | {'—':<4} | —"
+            )
+        elif r["my_avg"] is None:
+            lines.append(f"{sub_str} | {r['class_avg']:<12.2f} | {'—':<4} | —")
+        else:
+            diff: float = r["my_avg"] - r["class_avg"]
+            lines.append(
+                f"{sub_str} | {r['class_avg']:<12.2f} | {r['my_avg']:<4.2f} | {diff:+.2f}"
+            )
 
     text = f"<b>{'Четвертные оценки класса'}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
     if isinstance(event, Message):

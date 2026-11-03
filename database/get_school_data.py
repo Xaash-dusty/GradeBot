@@ -1,9 +1,29 @@
+import logging
+import os
+
 from aiosqlite import Connection, Row
+from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
+
+load_dotenv()
+EXCLUDED_SUBJECT_IDS: str = os.getenv("EXCLUDED_SUBJECT_IDS")
+if EXCLUDED_SUBJECT_IDS is None:
+    EXCLUDED_SUBJECT_IDS = "заглушка для id"
+    logger.warning("EXCLUDED_SUBJECT_IDS are not found")
+
+
+async def is_subject_exists(db: Connection, subject: str) -> bool:
+    async with db.execute(
+        "SELECT 1 FROM subjects AS s WHERE s.name = ?", (subject,)
+    ) as cursor:
+        row = await cursor.fetchone()
+        return row is not None
 
 
 async def get_subjects(db: Connection):
     async with db.execute(
-        "SELECT s.name AS subject FROM subjects AS s WHERE s.subject_id != 2545537322856967580 AND s.subject_id != 2546480403185888746"
+        f"SELECT s.name AS subject FROM subjects AS s WHERE s.subject_id NOT IN ({EXCLUDED_SUBJECT_IDS})"
     ) as cursor:
         rows = await cursor.fetchall()
         return rows
@@ -14,8 +34,7 @@ async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
         SELECT s.name AS subject, GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks,
             SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
         FROM marks AS m
-            INNER JOIN persons AS p ON p.person_id = m.person_id
-            INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
             INNER JOIN works AS w ON w.work_id = m.work_id
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
@@ -34,8 +53,7 @@ async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> li
         SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
             wt.title AS type, l.title AS title, l.date AS date
         FROM marks AS m
-            INNER JOIN persons AS p ON p.person_id = m.person_id
-            INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
             INNER JOIN works AS w ON w.work_id = m.work_id
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
@@ -53,8 +71,7 @@ async def get_user_period_works(db: Connection, tg_id: int, period: int) -> list
         SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
             wt.title AS type, l.title AS title, l.date AS date
         FROM marks AS m
-            INNER JOIN persons AS p ON p.person_id = m.person_id
-            INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
             INNER JOIN works AS w ON w.work_id = m.work_id
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
@@ -73,8 +90,7 @@ async def get_user_controls(db: Connection, tg_id: int):
         SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
             wt.title AS type, l.title AS title, l.date AS date
         FROM marks AS m
-            INNER JOIN persons AS p ON p.person_id = m.person_id
-            INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
             INNER JOIN works AS w ON w.work_id = m.work_id
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
@@ -91,16 +107,17 @@ async def get_user_controls(db: Connection, tg_id: int):
 
 
 async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
-    query = """
-        SELECT s.name AS subject, SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
-        FROM marks AS m
-            INNER JOIN persons AS p ON p.person_id = m.person_id
-            INNER JOIN works AS w ON w.work_id = m.work_id
-            INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
-            INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-            INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
-            INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
-        WHERE ua.telegram_id = ?
+    query = f"""
+        SELECT s.name AS subject, AVG(m.value) AS avg_score,
+            SUM(m.value * wt.weight) * 1.0 / SUM(CASE WHEN m.value THEN wt.weight END) AS wa_score
+        FROM subjects AS s
+            LEFT JOIN lessons AS l ON l.subject_id = s.subject_id
+            LEFT JOIN works AS w ON w.lesson_id = l.lesson_id
+            LEFT JOIN work_types AS wt ON wt.work_type_id = w.type_id
+            LEFT JOIN marks AS m ON m.work_id = w.work_id
+            LEFT JOIN user_accounts AS ua ON ua.person_id = m.person_id
+        WHERE (ua.telegram_id = ? OR ua.telegram_id IS NULL)
+            AND s.subject_id NOT IN ({EXCLUDED_SUBJECT_IDS})
         GROUP BY s.subject_id
         ORDER BY subject
         """
@@ -147,6 +164,8 @@ async def get_class_marks(db: Connection) -> list[Row]:
 
 
 async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
+    # Сюда не попадут ученики у которых нет оценок по предмету.
+    # Надо это исправить, а также добавить проверки и изменить соответсвющий хэндлер
     query = """
         WITH anon_order AS (
             SELECT
@@ -196,7 +215,6 @@ async def get_class_period_works(db: Connection, period: int) -> list[Row]:
             SUM(m.value = 1) AS c_ones,
             SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
         FROM marks AS m
-            INNER JOIN persons AS p ON p.person_id = m.person_id
             INNER JOIN works AS w ON w.work_id = m.work_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
@@ -225,7 +243,6 @@ async def get_class_controls(db: Connection) -> list[Row]:
             SUM(m.value = 1) AS c_ones,
             SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
         FROM marks AS m
-            INNER JOIN persons AS p ON p.person_id = m.person_id
             INNER JOIN works AS w ON w.work_id = m.work_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
@@ -241,22 +258,22 @@ async def get_class_controls(db: Connection) -> list[Row]:
 
 
 async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
-    query = """
+    query = f"""
         WITH students_avgs AS (
-            SELECT p.person_id, ua.telegram_id AS tg_id, s.subject_id, s.name AS subject,
-                SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS avg_mark
-            FROM marks AS m
-                INNER JOIN persons AS p ON p.person_id = m.person_id
-                INNER JOIN works AS w ON w.work_id = m.work_id
-                INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
-                INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
-                INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-                LEFT JOIN user_accounts AS ua ON ua.person_id = p.person_id
-            GROUP BY p.person_id, s.subject_id
+            SELECT m.person_id, ua.telegram_id AS tg_id, s.subject_id, s.name AS subject,
+                SUM(m.value * wt.weight) * 1.0 / SUM(CASE WHEN m.value THEN wt.weight END) AS avg_mark
+            FROM subjects AS s
+                LEFT JOIN lessons AS l ON l.subject_id = s.subject_id
+                LEFT JOIN works AS w ON w.lesson_id = l.lesson_id
+                LEFT JOIN work_types AS wt ON wt.work_type_id = w.type_id
+                LEFT JOIN marks AS m ON m.work_id = w.work_id
+                LEFT JOIN user_accounts AS ua ON ua.person_id = m.person_id
+            GROUP BY m.person_id, s.subject_id
             )
         SELECT subject, AVG(avg_mark) AS class_avg, MAX(CASE WHEN tg_id = ? THEN avg_mark END) AS my_avg
         FROM students_avgs
         GROUP BY subject_id
+        HAVING subject_id NOT IN ({EXCLUDED_SUBJECT_IDS})
         ORDER BY subject
         """
     async with db.execute(query, (tg_id,)) as cursor:

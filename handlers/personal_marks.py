@@ -51,7 +51,7 @@ async def cmd_personal_marks(event: Message | CallbackQuery, db: Connection):
         )
         return
 
-    blocks: list[str] = ["<b>Мои оценки</b>"]
+    blocks: list[str] = ["<b>Все мои оценки</b>"]
     for r in rows:
         total = math.floor(float(r["wa_score"]) + 0.5)
         blocks.append(
@@ -70,6 +70,8 @@ async def cmd_personal_marks(event: Message | CallbackQuery, db: Connection):
 @router.message(Command("marks_table"))
 @router.callback_query(F.data == "personal_marks_table")
 async def cmd_personal_marks_table(event: Message | CallbackQuery, db: Connection):
+    # TODO Вместо фиксированной длины столбца "оценки" вычислять по максимальной ширине
+    # И проверять возможность добавить столбец "Итог" если ширина позволяет (максимальная ширина 55)
     rows: list[Row] = await get_user_marks(db=db, tg_id=event.from_user.id)
 
     if not rows:
@@ -80,12 +82,39 @@ async def cmd_personal_marks_table(event: Message | CallbackQuery, db: Connectio
         )
         return
 
-    max_subject_len: int = max(len(row["subject"]) for row in rows)
-    lines: list[str] = [f"{'Предмет':<{max_subject_len}} | {'Оценки':<25} | Ср.вз"]
+    subject_len: int = max(len(row["subject"].split(" ")[0]) for row in rows)
+    marks_len: int = max(*(len(row["marks"]) for row in rows), 6)
+    # Максимальная ширина таблицы - 55, предмета - 14, оценок - 29
+    # В таком случае вычтя разделители получится минимум 6 символов на средние балл и итог
+
+    if marks_len >= 28:
+        # 6 символов
+        lines: list[str] = [
+            f"{'Предмет':<{subject_len}} | {'Оценки':<{marks_len}} | Итог"
+        ]
+        tail_template = "{wa_score:.2f}={total}"
+    elif marks_len >= 25:
+        # 4+3+1 = 8 символов
+        lines: list[str] = [
+            f"{'Предмет':<{subject_len}} | {'Оценки':<{marks_len}} | Балл | 💯"
+        ]
+        tail_template = "{wa_score:.2f} | {total}"
+    else:
+        # 4+3+4 = 11 символов
+        lines: list[str] = [
+            f"{'Предмет':<{subject_len}} | {'Оценки':<{marks_len}} | Балл | Итог"
+        ]
+        tail_template = "{wa_score:.2f} | {total:<4}"
 
     for r in rows:
+        sub: str = r["subject"].split(" ")[0]
+        wa_score = float(r['wa_score'])
+        total: int = math.floor(wa_score + 0.5)
+
+        tail: str = tail_template.format(wa_score=wa_score, total=total)
+
         lines.append(
-            f"{r['subject']:<{max_subject_len}} | {r['marks']:<25} | {r['wa_score']:.2f}"
+            f"{sub:<{subject_len}} | {r['marks']:<{marks_len}} | {tail}"
         )
 
     text = f"<b>Мои оценки</b>\n\n<pre>{'\n'.join(lines)}</pre>"
@@ -97,13 +126,17 @@ async def cmd_personal_marks_table(event: Message | CallbackQuery, db: Connectio
 
 
 def get_total_marks(rows: list[Row], totals: list[int]) -> list[str]:
-    max_subject_len: int = max(len(row["subject"]) for row in rows)
+    subject_len: int = max(len(row["subject"]) for row in rows)
     lines: list[str] = [
-        f"{'Предмет':<{max_subject_len}} | {'Средний взвешенный':<18} | Итог"
+        f"{'Предмет':<{subject_len}} | {'Ср':<12} | {'Взвеш':<7} | Итог"
     ]
     for r, total in zip(rows, totals):
+        sub_str = f"{r['subject']:<{subject_len}}"
+        avg_str = f"{r['avg_score']:.2f}" if total else "Нет оценок"
+        wa_str = f"{r['wa_score']:.2f}" if total else "—"
+
         lines.append(
-            f"{r['subject']:<{max_subject_len}} | {r['wa_score']:<18.2f} | {total}"
+            f"{sub_str} | {avg_str:<12} | {wa_str:<7} | {total if total else '—'}"
         )
     return lines
 
@@ -118,15 +151,15 @@ def get_count_marks(marks: list[int]) -> list[str]:
     )
     result: list[str] = []
     if fives:
-        result.append(f"Пятерок {fives}")
+        result.append(f"Пятерок — {fives}")
     if fours:
-        result.append(f"Четверок {fours}")
+        result.append(f"Четверок — {fours}")
     if threes:
-        result.append(f"Троек {threes}")
+        result.append(f"Троек — {threes}")
     if twos:
-        result.append(f"Двоек {twos}")
+        result.append(f"Двоек — {twos}")
     if ones:
-        result.append(f"Единиц {ones}")
+        result.append(f"Единиц — {ones}")
     return result
 
 
@@ -143,22 +176,26 @@ async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
         )
         return
 
-    results: list[str] = ["<b>Четвертные оценки</b>\n"]
-    totals: list[int] = [math.floor(float(r["wa_score"]) + 0.5) for r in rows]
+    blocks: list[str] = ["<b>Мои четвертные оценки</b>"]
+    totals: list[int | None] = [
+        math.floor(float(r["wa_score"]) + 0.5) if r["wa_score"] is not None else None
+        for r in rows
+    ]
+    clean_totals: list[int] = list(filter(lambda x: x is not None, totals))
 
     total_marks = f"<pre>{'\n'.join(get_total_marks(rows, totals))}</pre>"
-    results.append(total_marks)
+    blocks.append(total_marks)
 
-    absolute_score = f"Общий средний балл {sum(totals) / len(totals)}"
-    results.append(absolute_score)
+    absolute_score = f"Итоговый средний балл {sum(clean_totals) / len(clean_totals)}"
+    blocks.append(absolute_score)
 
-    count_marks = f"{'\n'.join(get_count_marks(totals))}"
-    results.append(count_marks)
+    count_marks = f"{'\n'.join(get_count_marks(clean_totals))}"
+    blocks.append(f"Кол-во оценок:\n{count_marks}")
     if isinstance(event, Message):
-        await event.answer("\n".join(results), reply_markup=personal_final_kb())
+        await event.answer("\n\n".join(blocks), reply_markup=personal_final_kb())
     else:
         await event.message.edit_text(
-            "\n".join(results), reply_markup=personal_final_kb()
+            "\n\n".join(blocks), reply_markup=personal_final_kb()
         )
         await event.answer()
 
