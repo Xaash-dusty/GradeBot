@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import aiohttp
-from aiosqlite import Connection, connect
+from aiosqlite import Connection, Row, connect
 from dotenv import load_dotenv
 
 from database.initialization import init_db
@@ -53,12 +53,13 @@ async def auto_update_db(db: Connection) -> None:
             )
 
             marks, persons, subjects, work_types, lessons_and_works = new_data
-            await update_marks(db=db, marks=marks)
+            # Порядок важен, так как при неправильном порядке сломаются внешние ключи
             await update_persons(db=db, persons=persons)
             await update_subjects(db=db, subjects=subjects)
-            await update_work_types(db=db, work_types=work_types)
             await update_lessons(db=db, lessons=lessons_and_works[0])
+            await update_work_types(db=db, work_types=work_types)
             await update_works(db=db, works=lessons_and_works[1])
+            await update_marks(db=db, marks=marks)
 
     except aiohttp.ClientResponseError as e:
         logger.exception(
@@ -132,7 +133,7 @@ async def get_work_types(
 
 
 async def get_marks(session: aiohttp.ClientSession) -> list[tuple[int, int, int, int]]:
-    date_from = "2026-09-01"
+    date_from = "2026-11-02"
     today = date.today()
     date_to = str(today + timedelta(days=14))
     url = f"edu-groups/{GROUP}/marks/{date_from}/{date_to}"
@@ -142,8 +143,10 @@ async def get_marks(session: aiohttp.ClientSession) -> list[tuple[int, int, int,
 
 
 async def main():
-    DB_DIR = Path(__file__).resolve().parent / "data" / "beta_database.db"
+    DB_DIR = Path(__file__).resolve().parent / "data" / "database.db"
     async with connect(DB_DIR) as db:
+        await db.execute("PRAGMA foreign_keys = ON")
+        db.row_factory = Row
         await init_db(db=db)
         await auto_update_db(db=db)
 
