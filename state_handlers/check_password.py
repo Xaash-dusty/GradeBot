@@ -11,6 +11,7 @@ from database.dnevnik_account import (
     get_person_id_by_password,
     is_valid_person_id,
 )
+from database.exceptions import CreateAccountError
 
 logger = logging.getLogger(__name__)
 
@@ -40,23 +41,21 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
 
     if not await is_valid_person_id(db=db, person_id=person_id):
         await message.answer(
-            "Произошла какая-то ошибка. Такой аккаунт уже существует\n\nЗа помощью обратись ко мне @Xaash_dusty"
-        )
-        logger.error(
-            "Пользователь не смог войти с паролем, т.к. такой person_id уже привязан к другому аккаунту\n"
-            f"Id: {tg_id} | Person_id: {person_id}"
+            "Произошла какая-то ошибка. Такой аккаунт уже существует\n\nПопробуй еще раз или обратись ко мне @Xaash_dusty"
         )
         return
 
-    if await create_account(db=db, tg_id=tg_id, person_id=person_id):
+    try:
+        await create_account(db=db, tg_id=tg_id, person_id=person_id)
+    except CreateAccountError:
         await message.answer(
-            "Аккаунт создан, теперь ты можешь отслеживать свои оценки, сравнивать их с оценками одноклассников и многое другое\n\nДля более подробной инструкции /help"
+            "Не удалось создать аккаунт по неизвестной причине\n\nПопробуй еще раз или обратись ко мне @Xaash_dusty"
         )
     else:
         await message.answer(
-            "Не удалось создать аккаунт. За помощью обратись ко мне @Xaash_dusty"
+            "Аккаунт создан, теперь ты можешь отслеживать свои оценки, сравнивать их с оценками одноклассников и многое другое\n\nДля более подробной информации /help"
         )
-    await state.clear()
+        await state.clear()
 
 
 @router.message(AuthStates.waiting_for_password)
