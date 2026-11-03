@@ -10,12 +10,14 @@ from aiosqlite import Connection, Row
 from database.get_school_data import (
     get_subjects,
     get_user_subject_marks,
+    is_subject_exists,
 )
 from keyboards.common_menus import subjects_reply_kb
 from keyboards.personal_marks_kbs import (
     personal_menu,
     personal_subject_kb,
 )
+from text_interface import pluralize
 
 router = Router()
 
@@ -46,7 +48,6 @@ async def cmd_personal_subject(
             reply_markup=subjects_reply_kb(subjects),
         )
     else:
-        await event.message.delete()
         await event.message.answer(
             "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel",
             reply_markup=subjects_reply_kb(subjects),
@@ -61,14 +62,21 @@ async def cmd_personal_subject(
 )
 @router.callback_query(F.data.startswith("personal_subject:"), StateFilter(None))
 async def on_subject(event: Message | CallbackQuery, state: FSMContext, db: Connection):
-    subject: str = event.text if isinstance(event, Message) else event.data.split(":")[1]
+    subject: str = (
+        event.text if isinstance(event, Message) else event.data.split(":")[1]
+    ).capitalize()
+    if not await is_subject_exists(db=db, subject=subject):
+        await event.answer(
+            "Такого предмета нет. Выбери корректный предмет, используя клавиатуру, или отмени выбор /cancel"
+        )
+        return
+
     rows: list[Row] = await get_user_subject_marks(
         db=db, tg_id=event.from_user.id, subject=subject
     )
-
     if not rows:
         await event.answer(
-            "Такого предмета нет. Выбери корректный предмет, используя клавиатуру, или отмени /cancel"
+            "Оценок по этому предмету не нашлось. Попробуй посмотреть оценки по другому предмету"
         )
         return
 
@@ -83,12 +91,21 @@ async def on_subject(event: Message | CallbackQuery, state: FSMContext, db: Conn
         )
 
     text = f"<b>Мои оценки. {subject}</b>\n\n{'\n'.join(blocks)}"
+
+    count_marks: str = pluralize(len(blocks), one="оценку", two="оценки", many="оценок")
+    intro = (
+        f"Ты получил {count_marks} по предмету {subject}. "
+        f"Ниже собрана информация о {'них' if len(blocks) > 1 else 'ней'}\n"
+        "Ты также можешь узнать о последних работах, воспользовашись командой /works\n\n"
+        "Если тебе нравится пользоваться ботом, буду рад увидеть твой отзыв /comment (пока нерабочая)"
+    )
     if isinstance(event, Message):
+        await event.answer(intro, reply_markup=ReplyKeyboardRemove())
         await event.answer(text, reply_markup=personal_subject_kb(subject))
-        msg: Message = await event.answer("...", reply_markup=ReplyKeyboardRemove())
-        await msg.delete()
     else:
-        await event.message.edit_text(text, reply_markup=personal_subject_kb(subject))
+        await event.message.answer(intro, reply_markup=ReplyKeyboardRemove())
+        await event.message.answer(text, reply_markup=personal_subject_kb(subject))
+        await event.answer()
     await state.clear()
 
 

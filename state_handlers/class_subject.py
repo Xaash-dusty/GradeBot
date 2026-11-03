@@ -8,6 +8,7 @@ from aiosqlite import Connection, Row
 from database.get_school_data import (
     get_class_subject_marks,
     get_subjects,
+    is_subject_exists,
 )
 from keyboards.class_marks_kbs import class_menu, class_subject_kb
 from keyboards.common_menus import subjects_reply_kb
@@ -38,7 +39,6 @@ async def cmd_class_subject(
     if isinstance(event, Message):
         await event.answer(text, reply_markup=subjects_reply_kb(subjects))
     else:
-        await event.message.delete()
         await event.message.answer(text, reply_markup=subjects_reply_kb(subjects))
         await event.answer()
 
@@ -48,31 +48,48 @@ async def cmd_class_subject(
 @router.message(ClassSubjectState.waiting_for_subject, F.text, ~F.text.startswith("/"))
 @router.callback_query(F.data.startswith("class_subject:"), StateFilter(None))
 async def on_subject(event: Message | CallbackQuery, state: FSMContext, db: Connection):
-    subject: str = event.text if isinstance(event, Message) else event.data.split(":")[1]
-    rows: list[Row] = await get_class_subject_marks(db=db, subject=subject)
+    subject: str = (
+        event.text if isinstance(event, Message) else event.data.split(":")[1]
+    ).capitalize()
+    if not await is_subject_exists(db=db, subject=subject):
+        await event.answer(
+            "Такого предмета нет. Выбери корректный предмет, используя клавиатуру, или отмени выбор/cancel"
+        )
+        return
 
+    rows: list[Row] = await get_class_subject_marks(db=db, subject=subject)
     if not rows:
         await event.answer(
-            "Такого предмета нет. Выбери корректный предмет, используя клавиатуру, или отмени /cancel"
+            "Оценок по этому предмету в классе не нашлось. Попробуй посмотреть оценки по другому предмету"
         )
         return
 
     max_name_len: int = max(len(row["name"]) for row in rows)
-    lines: list[str] = [f"{'Ученик':<{max_name_len}} | {'Оценки':<25} | Ср.вз"]
+    lines: list[str] = [f"{'Ученик':<{max_name_len}} | {'Оценки':<25} | Взвеш"]
 
     for r in rows:
         lines.append(
             f"{r['name']:<{max_name_len}} | {r['marks']:<25} | {r['wa_score']:.2f}"
         )
 
-    text = f"<b>Оценки класса. {subject}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
-    # Меню класса, мои оценки по "предмет", домой
+    marks_text = f"<b>Оценки класса. {subject}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
+
+    # Позже исправлю проблему отображения учеников без оценок
+    best_student = max(rows, key=lambda x: x["wa_score"])["name"]
+    worst_student = min(rows, key=lambda x: x["wa_score"])["name"]
+
+    intro = (
+        f"На данный момент, учеником/ученицей с самым высоким средним баллом в классе является {best_student}, "
+        f"с самым низким — {worst_student}\n\n"
+        "Если тебе нравится пользоваться ботом, буду рад увидеть твой отзыв /comment (пока нерабочая)"
+    )
     if isinstance(event, Message):
-        await event.answer(text, reply_markup=class_subject_kb(subject))
-        msg: Message = await event.answer("...", reply_markup=ReplyKeyboardRemove())
-        await msg.delete()
+        await event.answer(intro, reply_markup=ReplyKeyboardRemove())
+        await event.answer(marks_text, reply_markup=class_subject_kb(subject))
     else:
-        await event.message.edit_text(text, reply_markup=class_subject_kb(subject))
+        await event.message.answer(intro, reply_markup=ReplyKeyboardRemove())
+        await event.message.answer(marks_text, reply_markup=class_subject_kb(subject))
+        await event.answer()
     await state.clear()
 
 
