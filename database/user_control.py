@@ -2,6 +2,12 @@ import logging
 
 from aiosqlite import Connection
 
+from database.exceptions import (
+    AlreadyBanError,
+    UnknownRoleIdError,
+    UnknownTelegramIdError,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -19,15 +25,14 @@ async def change_role(db: Connection, tg_id: int, new_role: str) -> None:
         row = await cursor.fetchone()
         if row is None:
             logger.warning(
-                "При попытке изменить роль не удалось найти пользователя\n"
-                f"ID: {tg_id} | User: @{row['username']} | Name: {row['first_name']}"
+                f"При попытке изменить роль не удалось найти пользователя ID: {tg_id}"
             )
-            return
+            raise UnknownTelegramIdError()
         if not row["new_role_id"]:
             logger.warning(
-                f"При попытке изменить роль не удалось найти роль {new_role}"
+                f"При попытке изменить роль не удалось найти роль Role: {new_role}"
             )
-            return
+            raise UnknownRoleIdError()
 
         await db.execute(
             "UPDATE user_roles SET role_id = ? WHERE telegram_id = ?",
@@ -51,6 +56,10 @@ async def ban_user(db: Connection, tg_id: int, cause: str | None) -> None:
 
     async with db.execute(query, params) as cursor:
         row = await cursor.fetchone()
-        if row is not None:
-            logger.info(f"Пользователь забанен\nID: {tg_id} | Cause: {row['cause']}")
         await db.commit()
+        if row is None:
+            logger.warning(
+                f"Не удалось забанить пользователя так как он уже в бане\nID: {tg_id} | Cause: {row['cause']}"
+            )
+            raise AlreadyBanError()
+        logger.info(f"Пользователь забанен\nID: {tg_id} | Cause: {row['cause']}")
