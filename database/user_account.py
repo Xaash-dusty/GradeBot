@@ -28,7 +28,7 @@ async def add_user(
         row = await cursor.fetchone()
         if row is not None:
             logger.info(
-                f"Пользователю установлена новая роль\nId: {tg_id} | User: {username} | Name: {first_name} | Role_id: {row['role_id']}"
+                f"Пользователю установлена роль\nId: {tg_id} | User: {username} | Name: {first_name} | Role_id: {row['role_id']}"
             )
     await db.commit()
 
