@@ -34,6 +34,7 @@ class AuthMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         await state.set_state(AuthStates.waiting_for_password)
+        await state.update_data(attempt=0)
 
         logger.info(
             f"Пользователь находится на этапе ввода пароля\nId: {user.id} User: {user.username} | Name: {user.first_name}"
@@ -41,11 +42,11 @@ class AuthMiddleware(BaseMiddleware):
 
         if isinstance(event, Message):
             await event.answer(
-                "У тебя нет аккаунта. Чтобы получить доступ к боту\n"
-                "Введи пароль...\n\n"
-                "Если у тебя нет пароля, обратись ко мне @Xaash_dusty"
+                "У тебя нет аккаунта. Чтобы получить доступ к боту введи 8-значный пароль. У тебя есть 3 попытки\n"
+                "Если у тебя нет пароля, обратись ко мне @Xaash_dusty\n\n"
+                "Ожидаю пароль..."
             )
         elif isinstance(event, CallbackQuery):
             await event.answer(
-                "Доступ ограничен. Введи пароль в чате.", show_alert=True
+                "Доступ ограничен. Введи пароль в чате. У тебя 3 попытки", show_alert=True
             )

@@ -6,7 +6,13 @@ from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, TelegramObject
 from aiosqlite import Connection
 
-from database.user_account import add_user, get_role, has_account, is_banned
+from database.user_account import (
+    add_user,
+    get_ban_info,
+    get_role,
+    has_account,
+    is_banned,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -51,10 +57,15 @@ class UserSessionOuterMiddleware(BaseMiddleware):
         )
 
         if await is_banned(db=self.db, tg_id=user.id):
+            ban_info: dict[str, str] = await get_ban_info(db=self.db, tg_id=user.id)
+            cause: str = ban_info["cause"]
+            date: str = ban_info["date"]
+
+            text = f"❌ Вы забанены\nДата: {date}\nПричина: {cause}"
             if isinstance(event, Message):
-                await event.answer("❌ Вы забанены в этом боте!")
+                await event.answer(text)
             elif isinstance(event, CallbackQuery):
-                await event.answer("❌ Вы забанены!", show_alert=True)
+                await event.answer(text, show_alert=True)
 
             return
 
