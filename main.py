@@ -64,12 +64,12 @@ logger = logging.getLogger(__name__)
 # 2. ------------------ ТОКЕН и запуск бота -------------------
 
 load_dotenv()
-TOKEN = os.getenv("BOT_TOKEN")
-if TOKEN is None:
-    logger.critical("The Token is not set")
-    raise RuntimeError("The Token is not found")
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+if BOT_TOKEN is None:
+    logger.critical("The BOT_TOKEN is not set")
+    raise RuntimeError("The BOT_TOKEN is not found")
 
-bot = Bot(token=TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 dp = Dispatcher()
 
 

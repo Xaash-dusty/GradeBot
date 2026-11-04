@@ -70,8 +70,6 @@ async def cmd_personal_marks(event: Message | CallbackQuery, db: Connection):
 @router.message(Command("marks_table"))
 @router.callback_query(F.data == "personal_marks_table")
 async def cmd_personal_marks_table(event: Message | CallbackQuery, db: Connection):
-    # TODO Вместо фиксированной длины столбца "оценки" вычислять по максимальной ширине
-    # И проверять возможность добавить столбец "Итог" если ширина позволяет (максимальная ширина 55)
     rows: list[Row] = await get_user_marks(db=db, tg_id=event.from_user.id)
 
     if not rows:

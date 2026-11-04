@@ -5,10 +5,10 @@ from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject
 from aiosqlite import Connection
 
-from database.user_account import is_anonymous
+from database.user_account import get_user_data
 
 
-class GetAnonymityMiddleware(BaseMiddleware):
+class GetUserDataMiddleware(BaseMiddleware):
     async def __call__(
         self,
         handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
@@ -20,6 +20,10 @@ class GetAnonymityMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         db: Connection = data.get("db")
-        data["is_anon"] = await is_anonymous(db=db, tg_id=user.id)
+        user_data: dict = await get_user_data(db=db, tg_id=user.id)
+
+        data["name"] = user_data["name"]
+        data["is_anon"] = user_data["is_anon"]
+        data["reg_date"] = user_data["reg_date"]
 
         return await handler(event, data)

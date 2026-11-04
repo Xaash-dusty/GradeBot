@@ -21,11 +21,8 @@ from keyboards.class_marks_kbs import (
     class_works_kb,
 )
 from keyboards.common_menus import back_kb
-from middlewares.get_anonymity_mw import GetAnonymityMiddleware
 
 router = Router()
-router.message.middleware(GetAnonymityMiddleware())
-router.callback_query.middleware(GetAnonymityMiddleware())
 logger = logging.getLogger(__name__)
 
 
@@ -165,9 +162,7 @@ async def cmd_class_final(event: Message | CallbackQuery, db: Connection):
         sub_str = f"{r['subject']:<{subject_len}}"
 
         if r["class_avg"] is None:
-            lines.append(
-                f"{sub_str} | {'Нет оценок':<12} | {'—':<4} | —"
-            )
+            lines.append(f"{sub_str} | {'Нет оценок':<12} | {'—':<4} | —")
         elif r["my_avg"] is None:
             lines.append(f"{sub_str} | {r['class_avg']:<12.2f} | {'—':<4} | —")
         else:

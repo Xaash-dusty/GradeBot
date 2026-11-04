@@ -34,7 +34,7 @@ async def cmd_help(message: Message):
 
 /profile - Профиль
 /anon - Включить анонимность
-/deanon - Выключить анонимность
+/deanon - Отключить анонимность
 
 
 /me - Мое меню

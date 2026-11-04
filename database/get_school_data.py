@@ -30,6 +30,7 @@ async def get_subjects(db: Connection):
 
 
 async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
+    # TODO: Переписать запрос с правильным получением оценок. Форматирование будет в хэндлере
     query = """
         SELECT s.name AS subject, GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks,
             SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
@@ -109,16 +110,15 @@ async def get_user_controls(db: Connection, tg_id: int):
 async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
     query = f"""
         WITH my_marks AS (
-            SELECT s.subject_id, AVG(m.value) AS avg_score,
+            SELECT l.subject_id, AVG(m.value) AS avg_score,
                 SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
             FROM marks AS m
                 INNER JOIN works AS w ON w.work_id = m.work_id
                 INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
-                INNER JOIN subjects AS s ON s.subject_id = l.subject_id
                 INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
                 INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
             WHERE ua.telegram_id = ?
-            GROUP BY s.subject_id
+            GROUP BY l.subject_id
         )
         SELECT s.name AS subject, avg_score, wa_score FROM subjects AS s
             LEFT JOIN my_marks AS mm ON mm.subject_id = s.subject_id

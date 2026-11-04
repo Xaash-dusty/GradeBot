@@ -69,8 +69,9 @@ class UserSessionOuterMiddleware(BaseMiddleware):
 
             return
 
-        role = await get_role(db=self.db, tg_id=user.id)
-        has_acc = await has_account(db=self.db, tg_id=user.id)
+        role: str = await get_role(db=self.db, tg_id=user.id)
+        has_acc: bool = await has_account(db=self.db, tg_id=user.id)
+
         data["role"] = role
         data["has_acc"] = has_acc
 

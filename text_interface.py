@@ -1,3 +1,6 @@
+from datetime import datetime
+
+
 def pluralize(number: int, one: str, two: str, many: str) -> str:
     """
     Выбирает правильную форму слова в зависимости от числа.
@@ -17,3 +20,49 @@ def pluralize(number: int, one: str, two: str, many: str) -> str:
         return f"{number} {two}"
 
     return f"{number} {many}"
+
+
+def get_role_info(role: str) -> str | None:
+    match role:
+        case "admin":
+            return "Это самая высокая роль. С ней у тебя полный доступ ко всем функциям бота"
+        case "moder":
+            return "Это 2-ая по важности роль. Она дает множество возможностей, таких как бан или список пользователей"
+        case "user":
+            return (
+                "Это 3-я роль. Она открывает доступ к отзывам и оценкам других учеников"
+            )
+        case "guest":
+            return "Это самая низкая, вступительная роль. Она дает доступ только к базовым функциям бота"
+        case "_":
+            pass
+
+
+def get_profile_text(is_anon: bool, name: str, date_str: str, role: str) -> str:
+    result: list[str] = ["<b>Профиль</b>"]
+
+    result.append(
+        f"Имя — {name}. Это имя видят другие пользователи в оценках класса если у тебя отключена анонимность"
+    )
+    result.append(
+        "Анонимность включена, это значит что другие пользователи будут видеть 'Аноним' вместо твоего имени\n"
+        "Чтобы отключить анонимность, введи команду /deanon или воспользуйся клавиатурой ниже"
+        if is_anon
+        else "Анонимность отключена, это значит что другие пользователи будут видеть твое имя\n"
+        "Чтобы включить анонимность, введи команду /anon или воспользуйся клавиатурой ниже"
+    )
+    result.append(f"Роль — {role}. {get_role_info(role)}")
+
+    time_left = datetime.now() - datetime.fromisoformat(date_str)
+
+    total_seconds = int(time_left.total_seconds())
+    hours, remainder = divmod(total_seconds, 3600)
+    minutes, _ = divmod(remainder, 60)
+    days, hours = divmod(hours, 24)
+
+    total_date_str = f"{f'{days}д. ' if days else ''}{hours}ч. {minutes}м."
+    result.append(
+        f"Дата создания аккаунта: {date_str}\nС момента регистрации прошло {total_date_str}"
+    )
+
+    return "\n\n".join(result)
