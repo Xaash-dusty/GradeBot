@@ -108,18 +108,22 @@ async def get_user_controls(db: Connection, tg_id: int):
 
 async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
     query = f"""
-        SELECT s.name AS subject, AVG(m.value) AS avg_score,
-            SUM(m.value * wt.weight) * 1.0 / SUM(CASE WHEN m.value THEN wt.weight END) AS wa_score
-        FROM subjects AS s
-            LEFT JOIN lessons AS l ON l.subject_id = s.subject_id
-            LEFT JOIN works AS w ON w.lesson_id = l.lesson_id
-            LEFT JOIN work_types AS wt ON wt.work_type_id = w.type_id
-            LEFT JOIN marks AS m ON m.work_id = w.work_id
-            LEFT JOIN user_accounts AS ua ON ua.person_id = m.person_id
-        WHERE (ua.telegram_id = ? OR ua.telegram_id IS NULL)
-            AND s.subject_id NOT IN ({EXCLUDED_SUBJECT_IDS})
-        GROUP BY s.subject_id
-        ORDER BY subject
+        WITH my_marks AS (
+            SELECT s.subject_id, AVG(m.value) AS avg_score,
+                SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
+            FROM marks AS m
+                INNER JOIN works AS w ON w.work_id = m.work_id
+                INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
+                INNER JOIN subjects AS s ON s.subject_id = l.subject_id
+                INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+                INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
+            WHERE ua.telegram_id = ?
+            GROUP BY s.subject_id
+        )
+        SELECT s.name AS subject, avg_score, wa_score FROM subjects AS s
+            LEFT JOIN my_marks AS mm ON mm.subject_id = s.subject_id
+        WHERE s.subject_id NOT IN ({EXCLUDED_SUBJECT_IDS})
+        ORDER BY s.name
         """
     async with db.execute(query, (tg_id,)) as cursor:
         rows = await cursor.fetchall()
