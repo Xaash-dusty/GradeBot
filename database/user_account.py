@@ -1,14 +1,139 @@
 import logging
+from datetime import datetime, timedelta
 
 from aiosqlite import Connection
 
 from database.exceptions import (
     AlreadyBanError,
+    CreateAccountError,
     UnknownRoleIdError,
     UnknownTelegramIdError,
 )
 
 logger = logging.getLogger(__name__)
+
+
+async def create_account(db: Connection, tg_id: int, person_id: int) -> None:
+    async with db.execute(
+        "INSERT OR IGNORE INTO user_accounts (telegram_id, person_id) VALUES (?, ?)"
+        "RETURNING creation_date",
+        (tg_id, person_id),
+    ) as cursor:
+        row = await cursor.fetchone()
+        await db.commit()
+        if row is None:
+            logger.error(
+                "Пользователь не смог создать аккаунт по неизвестной причине\n"
+                f"Id: {tg_id} | Person_id: {person_id}"
+            )
+            raise CreateAccountError()
+
+        logger.info(
+            f"Пользователь создал аккаунт\nId: {tg_id} | Person_id: {person_id} | Date: {row['creation_date']}"
+        )
+
+        # TODO Проверить, что если удаляется пользователь из users удаляется и из user_anon (внешние ключи)
+        await cursor.execute("INSERT INTO user_anon (telegram_id) VALUES (?)", (tg_id,))
+        await db.commit()
+
+
+async def has_account(db: Connection, tg_id: int) -> bool:
+    async with db.execute(
+        "SELECT 1 FROM user_accounts WHERE telegram_id = ? LIMIT 1", (tg_id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+        return row is not None
+
+
+async def is_anonymous(db: Connection, tg_id: int) -> bool:
+    async with db.execute(
+        "SELECT is_anon FROM user_anon WHERE telegram_id = ?", (tg_id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+        return row["is_anon"] == 1
+
+
+async def get_elapsed_time_anon_change(db: Connection, tg_id: int) -> timedelta | None:
+    async with db.execute(
+        "SELECT last_change_time FROM user_anon WHERE telegram_id = ?", (tg_id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+        if row is None:
+            logger.error(
+                "Пользователю не удалось получить время последнего изменения анонимности\n"
+                f"Id: {tg_id}"
+            )
+            return
+        if row['last_change_time'] is None:
+            return None
+        last_change_time = datetime.fromisoformat(row["last_change_time"])
+        now = datetime.now()
+
+        return now - last_change_time
+
+
+async def anonymize_account(db: Connection, tg_id: int) -> None:
+    """Включает анонимность и обновляет время последнего изменения на текущее время
+    Проверка на возможность изменения осуществляется в отдельной функции can_change_anonymity
+    """
+    time_str: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    async with db.execute(
+        "UPDATE user_anon SET is_anon = 1, last_change_time = ? WHERE telegram_id = ?",
+        (time_str, tg_id),
+    ) as cursor:
+        await db.commit()
+        if cursor.rowcount > 0:
+            logger.info(
+                f"Пользователь включил анонимность\nId: {tg_id} | Time: {time_str}"
+            )
+        else:
+            logger.warning(
+                f"Пользователь не смог включить анонимность по неизвестной причине\nId: {tg_id} | Time: {time_str}"
+            )
+
+
+async def deanonymize_account(db: Connection, tg_id: int) -> None:
+    """Выключает анонимность и обновляет время последнего изменения на текущее время
+    Проверка на возможность изменения осуществляется в отдельной функции can_change_anonymity
+    """
+    time_str: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    async with db.execute(
+        "UPDATE user_anon SET is_anon = 0, last_change_time = ? WHERE telegram_id = ?",
+        (time_str, tg_id),
+    ) as cursor:
+        await db.commit()
+        if cursor.rowcount > 0:
+            logger.info(
+                f"Пользователь выключил анонимность\nId: {tg_id} | Time: {time_str}"
+            )
+        else:
+            logger.warning(
+                f"Пользователь не смог выключить анонимность по неизвестной причине\nId: {tg_id} | Time: {time_str}"
+            )
+
+
+async def get_person_id_by_password(db: Connection, password: str) -> int | None:
+    async with db.execute(
+        "SELECT person_id FROM person_passwords WHERE password = ?", (password,)
+    ) as cursor:
+        row = await cursor.fetchone()
+        return row["person_id"] if row is not None else None
+
+
+async def is_valid_person_id(db: Connection, person_id: int) -> bool:
+    """Проверяем, есть ли уже аккаунт с таким person_id"""
+    query = """SELECT u_a.telegram_id, u_a.person_id
+        FROM user_accounts AS u_a
+            INNER JOIN persons AS p ON u_a.person_id = p.person_id
+        WHERE p.person_id = ?"""
+    async with db.execute(query, (person_id,)) as cursor:
+        row = await cursor.fetchone()
+        if row is not None:
+            logger.warning(
+                "При попытке создать аккаунт, такой person_id уже был привязан к другому аккаунту\n"
+                f"Tg_id: {row['telegram_id']} | Person_id: {row['person_id']}"
+            )
+        return row is None
 
 
 async def add_user(
@@ -37,22 +162,6 @@ async def add_user(
                 f"Пользователю установлена роль\nId: {tg_id} | User: {username} | Name: {first_name} | Role_id: {row['role_id']}"
             )
     await db.commit()
-
-
-async def has_account(db: Connection, tg_id: int) -> bool:
-    async with db.execute(
-        "SELECT 1 FROM user_accounts WHERE telegram_id = ? LIMIT 1", (tg_id,)
-    ) as cursor:
-        row = await cursor.fetchone()
-        return row is not None
-
-
-async def is_anonymous(db: Connection, tg_id: int) -> bool:
-    async with db.execute(
-        "SELECT is_anon FROM user_accounts WHERE telegram_id = ?", (tg_id,)
-    ) as cursor:
-        row = await cursor.fetchone()
-        return row["is_anon"] == 1
 
 
 async def get_role(db: Connection, tg_id: int) -> str:

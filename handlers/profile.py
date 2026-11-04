@@ -1,14 +1,20 @@
+import logging
+from datetime import timedelta
+
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
 
-from database.dnevnik_account import (
+from database.user_account import (
     anonymize_account,
     deanonymize_account,
+    get_elapsed_time_anon_change,
 )
 from keyboards.common_menus import profile_kb
 from middlewares.get_anonymity_mw import GetAnonymityMiddleware
+
+logger = logging.getLogger(__name__)
 
 router = Router()
 router.message.middleware(GetAnonymityMiddleware())
@@ -45,6 +51,24 @@ async def cb_anonymize(
         await event.answer("Невозможно включить анонимность, т.к. она уже включена")
         return
 
+    elapsed_time: timedelta | None = await get_elapsed_time_anon_change(
+        db=db, tg_id=event.from_user.id
+    )
+    if elapsed_time is not None and elapsed_time < timedelta(days=1):
+        time_left: timedelta = timedelta(days=1) - elapsed_time
+        seconds = int(time_left.total_seconds())
+        hours, remainder = divmod(seconds, 3600)
+        minutes, _ = divmod(remainder, 60)
+
+        if isinstance(event, CallbackQuery):
+            await event.answer(f"До смены анонимности {hours}ч {minutes}мин")
+        else:
+            await event.answer(
+                "Ты не можешь менять анонимность, так как менял ее недавно\n"
+                f"Возможность смены будет доступна через {hours}ч {minutes}мин"
+            )
+        return
+
     await anonymize_account(db=db, tg_id=event.from_user.id)
     if isinstance(event, CallbackQuery):
         await event.message.edit_text(
@@ -61,6 +85,24 @@ async def cb_deanonymize(
 ):
     if not is_anon:
         await event.answer("Невозможно выключить анонимность, т.к. она уже выключена")
+        return
+
+    elapsed_time: timedelta | None = await get_elapsed_time_anon_change(
+        db=db, tg_id=event.from_user.id
+    )
+    if elapsed_time is not None and elapsed_time < timedelta(days=1):
+        time_left: timedelta = timedelta(days=1) - elapsed_time
+        seconds = int(time_left.total_seconds())
+        hours, remainder = divmod(seconds, 3600)
+        minutes, _ = divmod(remainder, 60)
+
+        if isinstance(event, CallbackQuery):
+            await event.answer(f"До смены анонимности {hours}ч {minutes}мин")
+        else:
+            await event.answer(
+                "Ты не можешь менять анонимность, так как менял ее недавно\n"
+                f"Возможность смены будет доступна через {hours}ч {minutes}мин"
+            )
         return
 
     await deanonymize_account(db=db, tg_id=event.from_user.id)
