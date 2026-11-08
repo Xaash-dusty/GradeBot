@@ -138,10 +138,11 @@ async def get_class_marks(db: Connection) -> list[Row]:
                 RANDOM() AS ro
             FROM persons AS p
                 INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
-            WHERE ua.is_anon = 1
+                INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
+            WHERE uan.is_anon = 1
         )
         SELECT
-            CASE ua.is_anon
+            CASE uan.is_anon
                 WHEN 0 THEN p.name
                 ELSE 'Аноним'
             END AS name,
@@ -155,11 +156,12 @@ async def get_class_marks(db: Connection) -> list[Row]:
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
             LEFT JOIN anon_order AS ao ON ao.person_id = p.person_id
         GROUP BY p.person_id, s.subject_id
         ORDER BY 
-            CASE WHEN ua.is_anon = 0 THEN 0 ELSE 1 END,
-            CASE WHEN ua.is_anon = 0 THEN p.person_id ELSE ro END,
+            CASE WHEN uan.is_anon = 0 THEN 0 ELSE 1 END,
+            CASE WHEN uan.is_anon = 0 THEN p.person_id ELSE ro END,
             subject
         """
     async with db.execute(query) as cursor:
@@ -168,8 +170,6 @@ async def get_class_marks(db: Connection) -> list[Row]:
 
 
 async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
-    # Сюда не попадут ученики у которых нет оценок по предмету.
-    # Надо это исправить, а также добавить проверки и изменить соответсвющий хэндлер
     query = """
         WITH anon_order AS (
             SELECT
@@ -177,10 +177,11 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
                 RANDOM() AS ro
             FROM persons AS p
                 INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
-            WHERE ua.is_anon = 1
+                INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
+            WHERE uan.is_anon = 1
         )
         SELECT
-            CASE ua.is_anon
+            CASE uan.is_anon
                 WHEN 0 THEN p.name
                 ELSE 'Аноним'
             END AS name,
@@ -193,12 +194,13 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
+            INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
             LEFT JOIN anon_order AS ao ON ao.person_id = p.person_id
         WHERE s.name = ?
         GROUP BY p.person_id
         ORDER BY 
-            CASE WHEN ua.is_anon = 0 THEN 0 ELSE 1 END,
-            CASE WHEN ua.is_anon = 0 THEN p.person_id ELSE ro END
+            CASE WHEN uan.is_anon = 0 THEN 0 ELSE 1 END,
+            CASE WHEN uan.is_anon = 0 THEN p.person_id ELSE ro END
         """
     async with db.execute(query, (subject,)) as cursor:
         rows = await cursor.fetchall()
