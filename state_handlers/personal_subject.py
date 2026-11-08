@@ -6,7 +6,6 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
 from aiosqlite import Connection, Row
-
 from database.get_school_data import (
     get_subjects,
     get_user_subject_marks,

@@ -6,7 +6,6 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
-
 from database.exceptions import UnknownRoleIdError, UnknownTelegramIdError
 from database.user_account import change_role
 from filters.roles_filter import RoleFilter

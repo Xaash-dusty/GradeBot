@@ -7,8 +7,6 @@ from pathlib import Path
 
 import aiohttp
 from aiosqlite import Connection, Row, connect
-from dotenv import load_dotenv
-
 from database.initialization import init_db
 from database.update_school_data import (
     update_lessons,
@@ -18,6 +16,7 @@ from database.update_school_data import (
     update_work_types,
     update_works,
 )
+from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +142,7 @@ async def get_marks(session: aiohttp.ClientSession) -> list[tuple[int, int, int,
 
 
 async def main():
-    DB_DIR = Path(__file__).resolve().parent / "data" / "database.db"
+    DB_DIR = Path(__file__).resolve().parent.parent / "data" / "database.db"
     async with connect(DB_DIR) as db:
         await db.execute("PRAGMA foreign_keys = ON")
         db.row_factory = Row

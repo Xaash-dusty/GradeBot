@@ -1,11 +1,11 @@
 import logging
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, TelegramObject
 from aiosqlite import Connection
-
 from database.user_account import (
     add_user,
     get_ban_info,
@@ -20,8 +20,11 @@ msg_logger = logging.getLogger("messages")
 msg_logger.setLevel(logging.DEBUG)
 msg_logger.propagate = False
 
+msg_log_path = session_log_path = (
+    Path(__file__).resolve().parent.parent.parent / "data" / "logs" / "messages_logs.log"
+)
 msg_file_hndl = logging.FileHandler(
-    filename="logs/messages_logs.log", mode="a", encoding="utf-8"
+    filename=msg_log_path, mode="a", encoding="utf-8"
 )
 msg_file_hndl.setLevel(logging.DEBUG)
 

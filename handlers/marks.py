@@ -5,7 +5,6 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection, Row
-
 from database.get_school_data import (
     get_class_final,
     get_class_marks,

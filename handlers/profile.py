@@ -5,7 +5,6 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
-
 from database.user_account import (
     anonymize_account,
     deanonymize_account,

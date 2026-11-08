@@ -7,9 +7,8 @@ import aiosqlite
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from dotenv import load_dotenv
-
 from database.initialization import init_db
+from dotenv import load_dotenv
 from handlers.admin_control import router as admin_router
 from handlers.common import router as common_router
 from handlers.fallbacks import router as fallbacks_router
@@ -41,15 +40,21 @@ console_handler = logging.StreamHandler()
 console_handler.setLevel(logging.INFO)
 console_handler.setFormatter(formatter)
 
+session_log_path = (
+    Path(__file__).resolve().parent.parent / "data" / "logs" / "sessional_logs.log"
+)
 session_file_handler = logging.FileHandler(
-    filename="logs/sessional_logs.log", mode="w", encoding="utf-8"
+    filename=session_log_path, mode="w", encoding="utf-8"
 )
 session_file_handler.setLevel(logging.DEBUG)
 session_file_handler.setFormatter(formatter)
 
 
+timeless_log_path = (
+    Path(__file__).resolve().parent.parent / "data" / "logs" / "timeless_logs.log"
+)
 timeless_file_handler = logging.FileHandler(
-    filename="logs/timeless_logs.log", mode="a", encoding="utf-8"
+    filename=timeless_log_path, mode="a", encoding="utf-8"
 )
 timeless_file_handler.setLevel(logging.DEBUG)
 timeless_file_handler.setFormatter(formatter)
@@ -92,7 +97,7 @@ async def main():
         fallbacks_router,
     )
 
-    DB_DIR = Path(__file__).resolve().parent / "data" / "database.db"
+    DB_DIR = Path(__file__).resolve().parent.parent / "data" / "database.db"
     async with aiosqlite.connect(DB_DIR) as db:
         await db.execute("PRAGMA foreign_keys = ON")
         db.row_factory = aiosqlite.Row

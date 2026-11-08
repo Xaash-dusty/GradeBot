@@ -5,7 +5,6 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message
 from aiosqlite import Connection
-
 from database.exceptions import AlreadyBanError, CreateAccountError
 from database.user_account import (
     ban_user,

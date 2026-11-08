@@ -201,7 +201,7 @@ async def init_db(db: aiosqlite.Connection) -> None:
 
 
 async def main():
-    DB_FILE = Path(__file__).resolve().parent.parent / "data" / "database.db"
+    DB_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "database.db"
     async with aiosqlite.connect(DB_FILE) as db:
         db.row_factory = aiosqlite.Row
         await init_db(db=db)
