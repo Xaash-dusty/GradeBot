@@ -8,7 +8,7 @@ from aiogram.types import (
     Message,
 )
 
-from keyboards.common_menus import start_menu
+from keyboards.common_kbs import main_menu
 
 router = Router()
 
@@ -16,12 +16,18 @@ router = Router()
 @router.message(Command("start", "home"), StateFilter(None))
 @router.callback_query(F.data == "home", StateFilter(None))
 async def cmd_start(event: Message | CallbackQuery):
-    text = "Привет, здесь ты можешь отслеживать свои оценки и сравнивать их с оценками других. Помимо обычного просмотра оценок тут есть и другие интересные и полезные фичи, которые ты обязательно должен попробовать\n\nПрямо сейчас ты уже можешь посмотреть сегодняшние оценки или увидеть рейтинг среднего балла всего класса по физике. Выбери, что хочешь из меню ниже\nДля вызова справки /help"
+    text = (
+        "Привет, в этом боте ты можешь отслеживать свои оценки и сравнивать их с оценками других\n\n"
+        "Помимо обычного просмотра оценок тут есть и другие интересные и полезные фичи, "
+        "которые ты обязательно должен попробовать\n\n"
+        "Прямо сейчас ты уже можешь посмотреть сегодняшние оценки или увидеть рейтинг среднего балла "
+        "класса по любому предмету\n\nВыбери, что ты хочешь узнать в меню ниже\n\nДля вызова справки /help"
+    )
 
     if isinstance(event, Message):
-        await event.answer(text, reply_markup=start_menu())
+        await event.answer(text, reply_markup=main_menu())
     else:
-        await event.message.edit_text(text, reply_markup=start_menu())
+        await event.message.edit_text(text, reply_markup=main_menu())
         await event.answer()
 
 
@@ -37,22 +43,22 @@ async def cmd_help(message: Message):
 /deanon - Отключить анонимность
 
 
-/me - Мое меню
+/marks - Меню оценок
 
-/marks - Все мои оценки
-/marks_table - Все мои оценки (в виде таблицы)
-/subject - Мои оценки по предмету
-/works - Мои работы (меню)
-/final - Мои четвертные оценки
-/today - Мои сегодняшние оценки
+/my_marks - Меню моих оценок
+/my_subject - Мои оценки по предмету
+/my_final - Мои четвертные оценки
+
+/class_marks - Меню моих оценок
+/class_subject - Мои оценки по предмету
+/class_final - Мои четвертные оценки
 
 
-/class - Меню класса
+/works - Меню работ
 
-/class_marks - Оценки класса
-/class_subject - Оценки класса по предмету
-/class_works - Работы класса (меню)
-/class_final - Четвертные оценки класса
+/my_works - Меню моих работ
+/class works - Меню работ класса
+/today - Мои сегодняшние работы
 
 
 /comment (пока нерабочая) - Оставить отзыв

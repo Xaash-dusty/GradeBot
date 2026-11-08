@@ -11,7 +11,7 @@ from database.user_account import (
     deanonymize_account,
     get_elapsed_time_anon_change,
 )
-from keyboards.common_menus import profile_kb
+from keyboards.common_kbs import profile_kb
 from middlewares.profile_mw import GetUserDataMiddleware
 from text_interface import get_profile_text
 
@@ -25,9 +25,17 @@ router.callback_query.middleware(GetUserDataMiddleware())
 @router.message(Command("profile"))
 @router.callback_query(F.data == "profile")
 async def cmd_profile(
-    event: Message | CallbackQuery, name: str, role: str, is_anon: bool, reg_date: str
+    event: Message | CallbackQuery,
+    name: str,
+    role: str,
+    is_anon: bool,
+    reg_date: str,
+    db: Connection,
 ):
-    text = get_profile_text(is_anon, name, reg_date, role)
+    elapsed_time: timedelta | None = await get_elapsed_time_anon_change(
+        db=db, tg_id=event.from_user.id
+    )
+    text = get_profile_text(elapsed_time, is_anon, name, reg_date, role)
     if isinstance(event, Message):
         await event.answer(text, reply_markup=profile_kb(is_anon=is_anon))
     else:
@@ -70,7 +78,7 @@ async def cb_anonymize(
     await anonymize_account(db=db, tg_id=event.from_user.id)
     if isinstance(event, CallbackQuery):
         await event.message.edit_text(
-            get_profile_text(is_anon, name, reg_date, role),
+            get_profile_text(timedelta(days=1), is_anon, name, reg_date, role),
             reply_markup=profile_kb(is_anon=True),
         )
     await event.answer("Анонимность включена")
@@ -111,7 +119,7 @@ async def cb_deanonymize(
     await deanonymize_account(db=db, tg_id=event.from_user.id)
     if isinstance(event, CallbackQuery):
         await event.message.edit_text(
-            get_profile_text(is_anon, name, reg_date, role),
+            get_profile_text(timedelta(days=1), is_anon, name, reg_date, role),
             reply_markup=profile_kb(is_anon=False),
         )
     await event.answer("Анонимность выключена")

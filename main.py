@@ -11,11 +11,11 @@ from dotenv import load_dotenv
 
 from database.initialization import init_db
 from handlers.admin_control import router as admin_router
-from handlers.class_marks import router as class_marks_router
 from handlers.common import router as common_router
 from handlers.fallbacks import router as fallbacks_router
-from handlers.personal_marks import router as personal_marks_router
+from handlers.marks import router as marks_router
 from handlers.profile import router as profile_router
+from handlers.works import router as works_router
 from middlewares.auth_mw import AuthMiddleware
 from middlewares.user_outer_mw import UserSessionOuterMiddleware
 from state_handlers.check_password import router as password_сhecking_router
@@ -87,8 +87,8 @@ async def main():
         common_router,
         admin_router,
         profile_router,
-        personal_marks_router,
-        class_marks_router,
+        marks_router,
+        works_router,
         fallbacks_router,
     )
 

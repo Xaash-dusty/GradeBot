@@ -3,7 +3,34 @@ from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 
-def personal_menu():
+def main_marks_menu():
+    builder = InlineKeyboardBuilder()
+
+    builder.add(
+        InlineKeyboardButton(
+            text="Мои оценки",
+            callback_data="personal_marks_menu",
+            style=ButtonStyle.SUCCESS,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Оценки класса",
+            callback_data="class_marks_menu",
+            style=ButtonStyle.PRIMARY,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Главное меню", callback_data="home", style=ButtonStyle.DANGER
+        )
+    )
+
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def personal_marks_menu():
     builder = InlineKeyboardBuilder()
 
     builder.add(
@@ -15,7 +42,7 @@ def personal_menu():
         InlineKeyboardButton(
             text="Четвертные оценки",
             callback_data="personal_final",
-            style=ButtonStyle.SUCCESS,
+            style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
@@ -27,14 +54,7 @@ def personal_menu():
     )
     builder.add(
         InlineKeyboardButton(
-            text="Последние работы",
-            callback_data="personal_works",
-            style=ButtonStyle.PRIMARY,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Домой", callback_data="home", style=ButtonStyle.DANGER
+            text="Меню оценок", callback_data="marks_menu", style=ButtonStyle.DANGER
         )
     )
 
@@ -42,57 +62,33 @@ def personal_menu():
     return builder.as_markup()
 
 
-def personal_marks_kb():
+def class_marks_menu():
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="Получить в виде таблицы",
-            callback_data="personal_marks_table",
-            style=ButtonStyle.PRIMARY,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Мое меню",
-            callback_data="personal_menu",
-            style=ButtonStyle.DANGER,
-        )
-    )
-
-    builder.adjust(1)
-    return builder.as_markup()
-
-
-def personal_works_kb():
-    builder = InlineKeyboardBuilder()
-
-    builder.add(
-        InlineKeyboardButton(
-            text="Сегодняшние работы",
-            callback_data="personal_works:1",
-            style=ButtonStyle.PRIMARY,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Работы за неделю",
-            callback_data="personal_works:3",
-            style=ButtonStyle.PRIMARY,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Последние кр/ср",
-            callback_data="personal_controls",
+            text="Оценки каждого",
+            callback_data="class_marks",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Мое меню",
-            callback_data="personal_menu",
-            style=ButtonStyle.DANGER,
+            text="Четвертные оценки",
+            callback_data="class_final",
+            style=ButtonStyle.PRIMARY,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Оценки по предмету",
+            callback_data="class_subject",
+            style=ButtonStyle.PRIMARY,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Меню оценок", callback_data="marks_menu", style=ButtonStyle.DANGER
         )
     )
 
@@ -100,33 +96,28 @@ def personal_works_kb():
     return builder.as_markup()
 
 
-def personal_subject_kb(subject: str):
+def personal_all_marks_kb(is_table: bool):
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text=f"Оценки класса по предмету {subject}",
-            callback_data=f"class_subject:{subject}",
+            text=f"Получить в {'обычном виде' if is_table else 'виде таблицы'}",
+            callback_data=f"personal_marks{'_table' if not is_table else ""}",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Посмотреть другой предмет",
-            callback_data="personal_subject",
+            text="Четвертные оценки",
+            callback_data="personal_final",
             style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Мое меню",
-            callback_data="personal_menu",
+            text="Меню моих оценок",
+            callback_data="personal_marks_menu",
             style=ButtonStyle.DANGER,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Домой", callback_data="home", style=ButtonStyle.DANGER
         )
     )
 
@@ -151,7 +142,9 @@ def personal_final_kb():
     )
     builder.add(
         InlineKeyboardButton(
-            text="Мое меню", callback_data="personal_menu", style=ButtonStyle.DANGER
+            text="Меню моих оценок",
+            callback_data="personal_marks_menu",
+            style=ButtonStyle.DANGER,
         )
     )
 
@@ -159,19 +152,21 @@ def personal_final_kb():
     return builder.as_markup()
 
 
-def personal_marks_table_kb():
+def class_all_marks_kb():
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="Получить в обычном виде",
+            text="Мои оценки",
             callback_data="personal_marks",
             style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Мое меню", callback_data="personal_menu", style=ButtonStyle.DANGER
+            text="Меню оценок класса",
+            callback_data="class_narks_menu",
+            style=ButtonStyle.DANGER,
         )
     )
 
@@ -179,24 +174,21 @@ def personal_marks_table_kb():
     return builder.as_markup()
 
 
-def personal_controls_kb():
+def class_final_kb():
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="Кр/ср класса",
-            callback_data="class_controls",
+            text="Мои четвертные оценки",
+            callback_data="personal_final",
             style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Мое меню", callback_data="personal_menu", style=ButtonStyle.DANGER
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Домой", callback_data="home", style=ButtonStyle.DANGER
+            text="Меню оценок класса",
+            callback_data="class_marks_menu",
+            style=ButtonStyle.DANGER,
         )
     )
 

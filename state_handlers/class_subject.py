@@ -10,8 +10,8 @@ from database.get_school_data import (
     get_subjects,
     is_subject_exists,
 )
-from keyboards.class_marks_kbs import class_menu, class_subject_kb
-from keyboards.common_menus import subjects_reply_kb
+from keyboards.marks_kbs import class_marks_menu
+from keyboards.subjects_kbs import class_subject_kb, subjects_reply_kb
 
 router = Router()
 
@@ -24,7 +24,7 @@ class ClassSubjectState(StatesGroup):
 async def cmd_cancel(message: Message, state: FSMContext):
     await message.answer("Выбор предмета отменен", reply_markup=ReplyKeyboardRemove())
     await message.answer(
-        "Выбери, что еще ты хотел бы узнать", reply_markup=class_menu()
+        "Выбери, что еще ты хотел бы узнать", reply_markup=class_marks_menu()
     )
     await state.clear()
 
@@ -35,12 +35,16 @@ async def cmd_class_subject(
     event: Message | CallbackQuery, db: Connection, state: FSMContext
 ):
     subjects = await get_subjects(db=db)
-    text = "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel"
+
+    text = (
+        "<b>Оценки класса по предмету</b>\n\n"
+        "Напиши название предмета, оценки которого ты хочешь получить или воспользуйся клавиатурой\n\nДля отмены /cancel"
+    )
     if isinstance(event, Message):
         await event.answer(text, reply_markup=subjects_reply_kb(subjects))
     else:
-        await event.message.answer(text, reply_markup=subjects_reply_kb(subjects))
         await event.answer()
+        await event.message.answer(text, reply_markup=subjects_reply_kb(subjects))
 
     await state.set_state(ClassSubjectState.waiting_for_subject)
 
@@ -60,7 +64,8 @@ async def on_subject(event: Message | CallbackQuery, state: FSMContext, db: Conn
     rows: list[Row] = await get_class_subject_marks(db=db, subject=subject)
     if not rows:
         await event.answer(
-            "Оценок по этому предмету в классе не нашлось. Попробуй посмотреть оценки по другому предмету"
+            f"<b>Оценки класса. {subject}</b>\n\n"
+            "Оценок по этому предмету в классе не нашлось. Попробуй посмотреть оценки по другому предмету /class_subject"
         )
         return
 
@@ -78,18 +83,27 @@ async def on_subject(event: Message | CallbackQuery, state: FSMContext, db: Conn
     best_student = max(rows, key=lambda x: x["wa_score"])["name"]
     worst_student = min(rows, key=lambda x: x["wa_score"])["name"]
 
-    intro = (
-        f"На данный момент, учеником/ученицей с самым высоким средним баллом в классе является {best_student}, "
-        f"с самым низким — {worst_student}\n\n"
-        "Если тебе нравится пользоваться ботом, буду рад увидеть твой отзыв /comment (пока нерабочая)"
-    )
+    if len(rows) == 1:
+        intro = (
+            f"<b>Оценки класса. {subject}</b>\n\n"
+            f"К сожалению, сейчас из зарегистрированных пользователей всего у 1-го есть оценки по предмету {subject}, "
+            "Поэтому нет лучшего и худшего учеников\n\n"
+            "Если тебе нравится пользоваться ботом, буду рад увидеть твой отзыв /comment (пока нерабочая)"
+        )
+    else:
+        intro = (
+            f"<b>Оценки класса. {subject}</b>\n\n"
+            f"На данный момент, учеником/ученицей с самым высоким средним баллом в классе является {best_student}, "
+            f"с самым низким — {worst_student}\n\n"
+            "Если тебе нравится пользоваться ботом, буду рад увидеть твой отзыв /comment (пока нерабочая)"
+        )
     if isinstance(event, Message):
         await event.answer(intro, reply_markup=ReplyKeyboardRemove())
         await event.answer(marks_text, reply_markup=class_subject_kb(subject))
     else:
+        await event.answer()
         await event.message.answer(intro, reply_markup=ReplyKeyboardRemove())
         await event.message.answer(marks_text, reply_markup=class_subject_kb(subject))
-        await event.answer()
     await state.clear()
 
 

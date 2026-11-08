@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def pluralize(number: int, one: str, two: str, many: str) -> str:
@@ -33,12 +33,16 @@ def get_role_info(role: str) -> str | None:
                 "Это 3-я роль. Она открывает доступ к отзывам и оценкам других учеников"
             )
         case "guest":
-            return "Это самая низкая, вступительная роль. Она дает доступ только к базовым функциям бота"
+            return (
+                "Это вступительная роль. Она дает доступ только к базовым функциям бота"
+            )
         case "_":
             pass
 
 
-def get_profile_text(is_anon: bool, name: str, date_str: str, role: str) -> str:
+def get_profile_text(
+    elapsed_time: timedelta | None, is_anon: bool, name: str, date_str: str, role: str
+) -> str:
     result: list[str] = ["<b>Профиль</b>"]
 
     result.append(
@@ -51,6 +55,21 @@ def get_profile_text(is_anon: bool, name: str, date_str: str, role: str) -> str:
         else "Анонимность отключена, это значит что другие пользователи будут видеть твое имя\n"
         "Чтобы включить анонимность, введи команду /anon или воспользуйся клавиатурой ниже"
     )
+
+    if elapsed_time is not None and elapsed_time < timedelta(days=1):
+        time_left: timedelta = timedelta(days=1) - elapsed_time
+        seconds = int(time_left.total_seconds())
+        hours, remainder = divmod(seconds, 3600)
+        minutes, _ = divmod(remainder, 60)
+
+        result.append(
+            f"Ты уже менял анонимность недавно. Возможность снова {'отключить' if is_anon else 'включить'} ее "
+            f"будет доступна через {hours}ч {minutes}мин"
+        )
+
+    result.append(
+        "В расчетах средних баллов по классу принимает каждый ученик, даже тот, кто не зарегистрирован в боте"
+    )
     result.append(f"Роль — {role}. {get_role_info(role)}")
 
     time_left = datetime.now() - datetime.fromisoformat(date_str)
@@ -60,7 +79,9 @@ def get_profile_text(is_anon: bool, name: str, date_str: str, role: str) -> str:
     minutes, _ = divmod(remainder, 60)
     days, hours = divmod(hours, 24)
 
-    total_date_str = f"{f'{days}д. ' if days else ''}{hours}ч. {minutes}м."
+    total_date_str = (
+        f"{f'{days}д. ' if days else ''}{f'{hours}ч. ' if hours else ''}{minutes}мин"
+    )
     result.append(
         f"Дата создания аккаунта: {date_str}\nС момента регистрации прошло {total_date_str}"
     )

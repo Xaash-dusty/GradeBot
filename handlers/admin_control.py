@@ -10,7 +10,8 @@ from aiosqlite import Connection
 from database.exceptions import UnknownRoleIdError, UnknownTelegramIdError
 from database.user_account import change_role
 from filters.roles_filter import RoleFilter
-from keyboards.common_menus import admin_panel, back_kb
+from keyboards.admin_kbs import admin_panel
+from keyboards.common_kbs import back_kb
 
 router = Router()
 router.message.filter(RoleFilter(allowed_roles=["admin"]))
