@@ -6,14 +6,15 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
 from aiosqlite import Connection, Row
-from database.get_school_data import (
+
+from app.database.get_school_data import (
     get_subjects,
     get_user_subject_marks,
     is_subject_exists,
 )
-from keyboards.marks_kbs import personal_marks_menu
-from keyboards.subjects_kbs import personal_subject_kb, subjects_reply_kb
-from text_interface import pluralize
+from app.keyboards.marks_kbs import personal_marks_menu
+from app.keyboards.subjects_kbs import personal_subject_kb, subjects_reply_kb
+from app.text_interface import pluralize
 
 router = Router()
 

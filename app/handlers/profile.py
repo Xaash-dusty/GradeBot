@@ -5,14 +5,15 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
-from database.user_account import (
+
+from app.database.user_account import (
     anonymize_account,
     deanonymize_account,
     get_elapsed_time_anon_change,
 )
-from keyboards.common_kbs import profile_kb
-from middlewares.profile_mw import GetUserDataMiddleware
-from text_interface import get_profile_text
+from app.keyboards.common_kbs import profile_kb
+from app.middlewares.profile_mw import GetUserDataMiddleware
+from app.text_interface import get_profile_text
 
 logger = logging.getLogger(__name__)
 

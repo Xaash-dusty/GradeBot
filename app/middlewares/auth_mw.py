@@ -5,7 +5,8 @@ from typing import Any
 from aiogram import BaseMiddleware
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message, TelegramObject
-from state_handlers.check_password import AuthStates
+
+from app.state_handlers.check_password import AuthStates
 
 logger = logging.getLogger(__name__)
 

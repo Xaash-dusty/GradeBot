@@ -6,11 +6,12 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
-from database.exceptions import UnknownRoleIdError, UnknownTelegramIdError
-from database.user_account import change_role
-from filters.roles_filter import RoleFilter
-from keyboards.admin_kbs import admin_panel
-from keyboards.common_kbs import back_kb
+
+from app.database.exceptions import UnknownRoleIdError, UnknownTelegramIdError
+from app.database.user_account import change_role
+from app.filters.roles_filter import RoleFilter
+from app.keyboards.admin_kbs import admin_panel
+from app.keyboards.common_kbs import back_kb
 
 router = Router()
 router.message.filter(RoleFilter(allowed_roles=["admin"]))

@@ -4,13 +4,14 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection, Row
-from database.get_school_data import (
+
+from app.database.get_school_data import (
     get_class_controls,
     get_class_period_works,
     get_user_controls,
     get_user_period_works,
 )
-from keyboards.works_kbs import (
+from app.keyboards.works_kbs import (
     class_controls_kb,
     class_works_kb,
     class_works_menu,

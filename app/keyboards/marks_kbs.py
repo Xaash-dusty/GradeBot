@@ -165,7 +165,7 @@ def class_all_marks_kb():
     builder.add(
         InlineKeyboardButton(
             text="Меню оценок класса",
-            callback_data="class_narks_menu",
+            callback_data="class_marks_menu",
             style=ButtonStyle.DANGER,
         )
     )

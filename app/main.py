@@ -7,20 +7,21 @@ import aiosqlite
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from database.initialization import init_db
 from dotenv import load_dotenv
-from handlers.admin_control import router as admin_router
-from handlers.common import router as common_router
-from handlers.fallbacks import router as fallbacks_router
-from handlers.marks import router as marks_router
-from handlers.profile import router as profile_router
-from handlers.works import router as works_router
-from middlewares.auth_mw import AuthMiddleware
-from middlewares.user_outer_mw import UserSessionOuterMiddleware
-from state_handlers.check_password import router as password_сhecking_router
-from state_handlers.class_subject import router as class_subject_router
-from state_handlers.personal_subject import router as personal_subject_router
-from updater import auto_update_db
+
+from app.database.initialization import init_db
+from app.handlers.admin_control import router as admin_router
+from app.handlers.common import router as common_router
+from app.handlers.fallbacks import router as fallbacks_router
+from app.handlers.marks import router as marks_router
+from app.handlers.profile import router as profile_router
+from app.handlers.works import router as works_router
+from app.middlewares.auth_mw import AuthMiddleware
+from app.middlewares.user_outer_mw import UserSessionOuterMiddleware
+from app.state_handlers.check_password import router as password_сhecking_router
+from app.state_handlers.class_subject import router as class_subject_router
+from app.state_handlers.personal_subject import router as personal_subject_router
+from app.updater import auto_update_db
 
 # 1. ---------------- Логеры ------------------
 

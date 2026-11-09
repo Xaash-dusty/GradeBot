@@ -5,13 +5,14 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection, Row
-from database.get_school_data import (
+
+from app.database.get_school_data import (
     get_class_final,
     get_class_marks,
     get_user_final,
     get_user_marks,
 )
-from keyboards.marks_kbs import (
+from app.keyboards.marks_kbs import (
     class_all_marks_kb,
     class_final_kb,
     class_marks_menu,

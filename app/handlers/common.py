@@ -7,7 +7,8 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     Message,
 )
-from keyboards.common_kbs import main_menu
+
+from app.keyboards.common_kbs import main_menu
 
 router = Router()
 

@@ -7,8 +7,10 @@ from pathlib import Path
 
 import aiohttp
 from aiosqlite import Connection, Row, connect
-from database.initialization import init_db
-from database.update_school_data import (
+from dotenv import load_dotenv
+
+from app.database.initialization import init_db
+from app.database.update_school_data import (
     update_lessons,
     update_marks,
     update_persons,
@@ -16,7 +18,6 @@ from database.update_school_data import (
     update_work_types,
     update_works,
 )
-from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
 

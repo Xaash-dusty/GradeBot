@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 from aiosqlite import Connection
 
-from database.exceptions import (
+from app.database.exceptions import (
     AlreadyBanError,
     CreateAccountError,
     UnknownRoleIdError,
