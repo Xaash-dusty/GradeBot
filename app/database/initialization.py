@@ -1,16 +1,13 @@
 import asyncio
 import hashlib
 import logging
-import os
-from pathlib import Path
 
 import aiosqlite
-from dotenv import load_dotenv
+
+from app.config import DB_DIR, PASSWORD_SALT
 
 logger = logging.getLogger(__name__)
 
-load_dotenv()
-PASSWORD_SALT = os.getenv("PASSWORD_SALT")
 if PASSWORD_SALT is None:
     logger.critical("The PASSWORD_SALT is not set")
     raise RuntimeError("The PASSWORD_SALT is not found")
@@ -201,8 +198,7 @@ async def init_db(db: aiosqlite.Connection) -> None:
 
 
 async def main():
-    DB_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "database.db"
-    async with aiosqlite.connect(DB_FILE) as db:
+    async with aiosqlite.connect(DB_DIR) as db:
         db.row_factory = aiosqlite.Row
         await init_db(db=db)
 

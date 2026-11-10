@@ -1,16 +1,20 @@
 import logging
-import os
 
 from aiosqlite import Connection, Row
-from dotenv import load_dotenv
+
+from app.config import EXCLUDED_SUBJECT_IDS
 
 logger = logging.getLogger(__name__)
 
-load_dotenv()
-EXCLUDED_SUBJECT_IDS: str = os.getenv("EXCLUDED_SUBJECT_IDS")
-if EXCLUDED_SUBJECT_IDS is None:
-    EXCLUDED_SUBJECT_IDS = "заглушка для id"
-    logger.warning("EXCLUDED_SUBJECT_IDS are not found")
+if not EXCLUDED_SUBJECT_IDS:
+    excluded_ids = []
+    logger.warning("EXCLUDED_SUBJECT_IDS is not set, no subjects will be excluded")
+else:
+    excluded_ids = [
+        id_str.strip()
+        for id_str in str(EXCLUDED_SUBJECT_IDS).split(",")
+        if id_str.strip()
+    ]
 
 
 async def is_subject_exists(db: Connection, subject: str) -> bool:
@@ -22,9 +26,14 @@ async def is_subject_exists(db: Connection, subject: str) -> bool:
 
 
 async def get_subjects(db: Connection):
-    async with db.execute(
-        f"SELECT s.name AS subject FROM subjects AS s WHERE s.subject_id NOT IN ({EXCLUDED_SUBJECT_IDS})"
-    ) as cursor:
+    if not excluded_ids:
+        query = "SELECT name AS subject FROM subjects"
+        params = ()
+    else:
+        placeholders = ", ".join(["?"] * len(excluded_ids))
+        query = f"SELECT name AS subject FROM subjects WHERE subject_id NOT IN ({placeholders})"
+        params = tuple(excluded_ids)
+    async with db.execute(query, params) as cursor:
         rows = await cursor.fetchall()
         return rows
 
@@ -108,7 +117,8 @@ async def get_user_controls(db: Connection, tg_id: int):
 
 
 async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
-    query = f"""
+    if not excluded_ids:
+        query = """
         WITH my_marks AS (
             SELECT l.subject_id, AVG(m.value) AS avg_score,
                 SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
@@ -122,10 +132,30 @@ async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
         )
         SELECT s.name AS subject, avg_score, wa_score FROM subjects AS s
             LEFT JOIN my_marks AS mm ON mm.subject_id = s.subject_id
-        WHERE s.subject_id NOT IN ({EXCLUDED_SUBJECT_IDS})
         ORDER BY s.name
         """
-    async with db.execute(query, (tg_id,)) as cursor:
+        params = ()
+    else:
+        placeholders = ", ".join(["?"] * len(excluded_ids))
+        query = f"""
+        WITH my_marks AS (
+            SELECT l.subject_id, AVG(m.value) AS avg_score,
+                SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
+            FROM marks AS m
+                INNER JOIN works AS w ON w.work_id = m.work_id
+                INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
+                INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+                INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
+            WHERE ua.telegram_id = ?
+            GROUP BY l.subject_id
+        )
+        SELECT s.name AS subject, avg_score, wa_score FROM subjects AS s
+            LEFT JOIN my_marks AS mm ON mm.subject_id = s.subject_id
+        WHERE s.subject_id NOT IN ({placeholders})
+        ORDER BY s.name
+        """
+        params = tuple(excluded_ids)
+    async with db.execute(query, (tg_id, *params)) as cursor:
         rows = await cursor.fetchall()
         return rows
 
@@ -264,7 +294,8 @@ async def get_class_controls(db: Connection) -> list[Row]:
 
 
 async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
-    query = f"""
+    if not excluded_ids:
+        query = """
         WITH students_avgs AS (
             SELECT m.person_id, ua.telegram_id AS tg_id, s.subject_id, s.name AS subject,
                 SUM(m.value * wt.weight) * 1.0 / SUM(CASE WHEN m.value THEN wt.weight END) AS avg_mark
@@ -279,9 +310,30 @@ async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
         SELECT subject, AVG(avg_mark) AS class_avg, MAX(CASE WHEN tg_id = ? THEN avg_mark END) AS my_avg
         FROM students_avgs
         GROUP BY subject_id
-        HAVING subject_id NOT IN ({EXCLUDED_SUBJECT_IDS})
         ORDER BY subject
         """
-    async with db.execute(query, (tg_id,)) as cursor:
+        params = ()
+    else:
+        placeholders = ", ".join(["?"] * len(excluded_ids))
+        query = f"""
+        WITH students_avgs AS (
+            SELECT m.person_id, ua.telegram_id AS tg_id, s.subject_id, s.name AS subject,
+                SUM(m.value * wt.weight) * 1.0 / SUM(CASE WHEN m.value THEN wt.weight END) AS avg_mark
+            FROM subjects AS s
+                LEFT JOIN lessons AS l ON l.subject_id = s.subject_id
+                LEFT JOIN works AS w ON w.lesson_id = l.lesson_id
+                LEFT JOIN work_types AS wt ON wt.work_type_id = w.type_id
+                LEFT JOIN marks AS m ON m.work_id = w.work_id
+                LEFT JOIN user_accounts AS ua ON ua.person_id = m.person_id
+            GROUP BY m.person_id, s.subject_id
+            )
+        SELECT subject, AVG(avg_mark) AS class_avg, MAX(CASE WHEN tg_id = ? THEN avg_mark END) AS my_avg
+        FROM students_avgs
+        GROUP BY subject_id
+        HAVING subject_id NOT IN ({placeholders})
+        ORDER BY subject        
+        """
+        params = tuple(excluded_ids)
+    async with db.execute(query, (tg_id, *params)) as cursor:
         rows = await cursor.fetchall()
         return rows

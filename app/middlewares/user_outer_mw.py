@@ -1,6 +1,5 @@
 import logging
 from collections.abc import Awaitable, Callable
-from pathlib import Path
 from typing import Any
 
 from aiogram import BaseMiddleware
@@ -15,25 +14,7 @@ from app.database.user_account import (
     is_banned,
 )
 
-logger = logging.getLogger(__name__)
-
 msg_logger = logging.getLogger("messages")
-msg_logger.setLevel(logging.DEBUG)
-msg_logger.propagate = False
-
-msg_log_path = session_log_path = (
-    Path(__file__).resolve().parent.parent.parent / "data" / "logs" / "messages_logs.log"
-)
-msg_file_hndl = logging.FileHandler(
-    filename=msg_log_path, mode="a", encoding="utf-8"
-)
-msg_file_hndl.setLevel(logging.DEBUG)
-
-msg_formatter = logging.Formatter(
-    fmt="%(asctime)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
-)
-msg_file_hndl.setFormatter(msg_formatter)
-msg_logger.addHandler(msg_file_hndl)
 
 
 class UserSessionOuterMiddleware(BaseMiddleware):

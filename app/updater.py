@@ -1,14 +1,12 @@
 import asyncio
 import logging
-import os
 import time
 from datetime import date, timedelta
-from pathlib import Path
 
 import aiohttp
 from aiosqlite import Connection, Row, connect
-from dotenv import load_dotenv
 
+from app.config import DB_DIR, DNEVNIK_API_TOKEN, GROUP, SCHOOL
 from app.database.initialization import init_db
 from app.database.update_school_data import (
     update_lessons,
@@ -21,16 +19,11 @@ from app.database.update_school_data import (
 
 logger = logging.getLogger(__name__)
 
-load_dotenv()
-TOKEN = os.getenv("DNEVNIK_API_TOKEN")
-if TOKEN is None:
+if DNEVNIK_API_TOKEN is None:
     logger.error("DNEVNIK_API_TOKEN is not set")
     raise RuntimeError("DNEVNIK_API_TOKEN is not found")
 
-
-HEADERS = {"Access-Token": TOKEN}
-GROUP = os.getenv("GROUP_ID")
-SCHOOL = os.getenv("SCHOOL_ID")
+HEADERS = {"Access-Token": DNEVNIK_API_TOKEN}
 
 
 async def auto_update_db(db: Connection) -> None:
@@ -143,7 +136,6 @@ async def get_marks(session: aiohttp.ClientSession) -> list[tuple[int, int, int,
 
 
 async def main():
-    DB_DIR = Path(__file__).resolve().parent.parent / "data" / "database.db"
     async with connect(DB_DIR) as db:
         await db.execute("PRAGMA foreign_keys = ON")
         db.row_factory = Row
