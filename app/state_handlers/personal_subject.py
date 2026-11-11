@@ -71,12 +71,13 @@ async def on_subject(event: Message | CallbackQuery, state: FSMContext, db: Conn
     )
     if not rows:
         await event.answer(
-            f"<b>Мои оценки. {subject}</b>"
-            "Оценок по этому предмету не нашлось. Попробуй посмотреть оценки по другому предмету /my_subject"
+            f"<b>Твои оценки. {subject}</b>\n\n"
+            "Оценок по этому предмету не нашлось. Попробуй посмотреть оценки по другому предмету",
+            reply_markup=personal_subject_kb(subject)
         )
         return
 
-    blocks: list[str] = [f"<b>Мои оценки. {subject}</b>"]
+    blocks: list[str] = [f"<b>Твои оценки. {subject}</b>"]
 
     for r in rows:
         date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
@@ -88,11 +89,11 @@ async def on_subject(event: Message | CallbackQuery, state: FSMContext, db: Conn
 
     count_marks: str = pluralize(len(rows), one="оценку", two="оценки", many="оценок")
     intro = (
-        f"<b>Мои оценки. {subject}</b>"
+        f"<b>Твои оценки. {subject}</b>\n\n"
         f"Ты получил {count_marks} по предмету {subject}. "
         f"Ниже собрана информация о {'них' if len(rows) > 1 else 'ней'}\n"
         "Ты также можешь узнать о последних работах, воспользовашись командой /works\n\n"
-        "Если тебе нравится пользоваться ботом, буду рад увидеть твой отзыв /comment (пока нерабочая)"
+        "Если тебе нравится пользоваться ботом, буду рад увидеть твой отзыв /comment"
     )
     if isinstance(event, Message):
         await event.answer(intro, reply_markup=ReplyKeyboardRemove())

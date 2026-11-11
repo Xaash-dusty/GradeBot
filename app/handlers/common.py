@@ -17,6 +17,7 @@ router = Router()
 @router.callback_query(F.data == "home", StateFilter(None))
 async def cmd_start(event: Message | CallbackQuery):
     text = (
+        "<b>Главное меню</b>\n\n"
         "Привет, в этом боте ты можешь отслеживать свои оценки и сравнивать их с оценками других\n\n"
         "Помимо обычного просмотра оценок тут есть и другие интересные и полезные фичи, "
         "которые ты обязательно должен попробовать\n\n"
@@ -40,7 +41,7 @@ async def cmd_help(message: Message):
 
 /profile - Профиль
 /anon - Включить анонимность
-/deanon - Отключить анонимность
+/deanon - Выключить анонимность
 
 
 /marks - Меню оценок
@@ -59,9 +60,10 @@ async def cmd_help(message: Message):
 /my_works - Меню моих работ
 /class works - Меню работ класса
 /today - Мои сегодняшние работы
+/controls - Кр/ср класса
 
 
-/comment (пока нерабочая) - Оставить отзыв
+/comment - Оставить отзыв
 Связаться со мной — @Xaash_dusty
 """
     await message.answer(text)

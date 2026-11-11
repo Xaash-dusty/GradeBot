@@ -27,19 +27,18 @@ router = Router()
 @router.message(Command("works"))
 @router.callback_query(F.data == "works_menu")
 async def cmd_marks_menu(event: Message | CallbackQuery):
+    text = "<b>Глобальное меню работ</b>\n\nВыбери, что ты хочешь узнать"
     if isinstance(event, Message):
-        await event.answer("Глобальное меню работ", reply_markup=main_works_menu())
+        await event.answer("", reply_markup=main_works_menu())
     else:
         await event.answer()
-        await event.message.edit_text(
-            "Глобальное меню оценок", reply_markup=main_works_menu()
-        )
+        await event.message.edit_text(text, reply_markup=main_works_menu())
 
 
 @router.message(Command("my_works"))
 @router.callback_query(F.data == "personal_works_menu")
 async def cmd_personal_works_menu(event: Message | CallbackQuery):
-    text = "<b>Мои последние работы</b>\n\nВыбери, что ты хочешь узнать"
+    text = "<b>Твои последние работы</b>\n\nВыбери, что ты хочешь узнать"
     if isinstance(event, Message):
         await event.answer(text, reply_markup=personal_works_menu())
     else:
@@ -63,7 +62,7 @@ async def cb_personal_works(event: Message | CallbackQuery, db: Connection):
         return
 
     blocks: list[str] = [
-        f"<b>Мои работы за {'сегодня' if period == 1 else 'неделю'}</b>"
+        f"<b>Твои работы за {'сегодня' if period == 1 else 'неделю'}</b>"
     ]
     for r in rows:
         date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
@@ -91,7 +90,7 @@ async def cb_personal_controls(callback: CallbackQuery, db: Connection):
         )
         return
 
-    blocks: list[str] = ["<b>Мои последние кр/ср</b>"]
+    blocks: list[str] = ["<b>Твои последние кр/ср</b>"]
     for r in rows:
         date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
         blocks.append(
@@ -143,15 +142,16 @@ async def cb_class_works(callback: CallbackQuery, db: Connection):
     await callback.answer()
 
 
+@router.message(Command("controls"))
 @router.callback_query(F.data.startswith("class_controls"))
-async def cb_class_controls(callback: CallbackQuery, db: Connection):
+async def cb_class_controls(event: Message | CallbackQuery, db: Connection):
     rows: list[Row] = await get_class_controls(db=db)
 
     if not rows:
-        await callback.answer("У класса не было ни 1 работы за последнее время")
+        await event.answer("У класса не было ни 1 работы за последнее время")
         return
 
-    blocks: list[str] = ["<b>Последние контрольные класса</b>"]
+    blocks: list[str] = ["<b>Последние кр/ср класса</b>"]
     for r in rows:
         date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
         blocks.append(
@@ -160,7 +160,10 @@ async def cb_class_controls(callback: CallbackQuery, db: Connection):
             f"✔Оценок: {r['c_marks']}  |  ✔Пятерок: {r['c_fives']}  |  ✔Четверок: {r['c_fours']}\n"
             f"✔Троек: {r['c_threes']}  |  ✔Двоек: {r['c_twos']}  |  ✔Единиц: {r['c_ones']}"
         )
-    await callback.message.edit_text(
-        "\n\n".join(blocks), reply_markup=class_controls_kb()
-    )
-    await callback.answer()
+    if isinstance(event, Message):
+        await event.answer("\n\n".join(blocks), reply_markup=class_controls_kb())
+    else:
+        await event.message.edit_text(
+            "\n\n".join(blocks), reply_markup=class_controls_kb()
+        )
+        await event.answer()

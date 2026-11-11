@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from aiosqlite import Connection
 
@@ -8,6 +8,7 @@ from app.database.exceptions import (
     CreateAccountError,
     UnknownRoleIdError,
     UnknownTelegramIdError,
+    UserDataNotFound,
 )
 
 logger = logging.getLogger(__name__)
@@ -44,28 +45,9 @@ async def has_account(db: Connection, tg_id: int) -> bool:
         return row is not None
 
 
-async def get_elapsed_time_anon_change(db: Connection, tg_id: int) -> timedelta | None:
-    async with db.execute(
-        "SELECT last_change_time FROM user_anon WHERE telegram_id = ?", (tg_id,)
-    ) as cursor:
-        row = await cursor.fetchone()
-        if row is None:
-            logger.error(
-                "Пользователю не удалось получить время последнего изменения анонимности\n"
-                f"Id: {tg_id}"
-            )
-            return
-        if row["last_change_time"] is None:
-            return None
-        last_change_time = datetime.fromisoformat(row["last_change_time"])
-        now = datetime.now()
-
-        return now - last_change_time
-
-
 async def anonymize_account(db: Connection, tg_id: int) -> None:
     """Включает анонимность и обновляет время последнего изменения на текущее время
-    Проверка на возможность изменения осуществляется в хэндлере с помощью отдельной функции get_elapsed_time_anon_change
+    Проверка на возможность изменения осуществляется в хэндлере
     """
     time_str: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     async with db.execute(
@@ -84,8 +66,9 @@ async def anonymize_account(db: Connection, tg_id: int) -> None:
 
 
 async def deanonymize_account(db: Connection, tg_id: int) -> None:
-    """Выключает анонимность и обновляет время последнего изменения на текущее время
-    Проверка на возможность изменения осуществляется в хэндлере с помощью отдельной функции get_elapsed_time_anon_change
+    """
+    Выключает анонимность и обновляет время последнего изменения на текущее время
+    Проверка на возможность изменения осуществляется в хэндлере
     """
     time_str: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     async with db.execute(
@@ -112,18 +95,21 @@ async def get_role(db: Connection, tg_id: int) -> str:
         return row["role"]
 
 
-async def get_user_data(db: Connection, tg_id: int) -> dict:
+async def get_user_data(db: Connection, tg_id: int) -> dict[str, bool, str | None, str]:
     query = """
-    SELECT p.name, uan.is_anon, ua.creation_date FROM persons AS p
+    SELECT p.name, uan.is_anon, uan.last_change_time, ua.creation_date FROM persons AS p
         INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
         INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
     WHERE ua.telegram_id = ?
     """
     async with db.execute(query, (tg_id,)) as cursor:
         r = await cursor.fetchone()
+        if r is None:
+            raise UserDataNotFound()
         return {
             "name": r["name"],
             "is_anon": bool(r["is_anon"]),
+            "last_change_time": r["last_change_time"],
             "reg_date": r["creation_date"],
         }
 

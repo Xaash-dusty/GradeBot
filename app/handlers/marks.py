@@ -29,24 +29,27 @@ logger = logging.getLogger(__name__)
 @router.message(Command("marks"))
 @router.callback_query(F.data == "marks_menu")
 async def cmd_marks_menu(event: Message | CallbackQuery):
+    text = "<b>Глобальное меню оценок</b>\n\nВыбери, что ты хочешь узнать"
     if isinstance(event, Message):
-        await event.answer("Глобальное меню оценок", reply_markup=main_marks_menu())
+        await event.answer(text, reply_markup=main_marks_menu())
     else:
         await event.answer()
-        await event.message.edit_text(
-            "Глобальное меню оценок", reply_markup=main_marks_menu()
-        )
+        await event.message.edit_text(text, reply_markup=main_marks_menu())
 
 
 @router.message(Command("my_marks"))
-@router.callback_query(F.data == "personal_marks_menu")
+@router.callback_query(F.data.startswith("personal_marks_menu"))
 async def cmd_personal_marks_menu(event: Message | CallbackQuery):
-    text = "<b>Мои оценки</b>\n\nВыбери, что ты хочешь узнать"
+    text = "<b>Меню твоих оценок</b>\n\nВыбери, что ты хочешь узнать"
     if isinstance(event, Message):
         await event.answer(text, reply_markup=personal_marks_menu())
     else:
         await event.answer()
-        await event.message.edit_text(text, reply_markup=personal_marks_menu())
+        data: list[str] = event.data.split(":")
+        if len(data) > 1 and data[1] == "new_msg":
+            await event.message.answer(text, reply_markup=personal_marks_menu())
+        else:
+            await event.message.edit_text(text, reply_markup=personal_marks_menu())
 
 
 @router.callback_query(F.data == "personal_marks")
@@ -61,7 +64,7 @@ async def cmd_personal_marks(callback: CallbackQuery, db: Connection):
         )
         return
 
-    blocks: list[str] = ["<b>Все мои оценки</b>"]
+    blocks: list[str] = ["<b>Твои оценки</b>"]
     for r in rows:
         total = math.floor(float(r["wa_score"]) + 0.5)
         blocks.append(
@@ -121,7 +124,7 @@ async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
 
     await callback.answer()
     await callback.message.edit_text(
-        f"<b>Мои оценки</b>\n\n<pre>{'\n'.join(lines)}</pre>",
+        f"<b>Твои оценки</b>\n\n<pre>{'\n'.join(lines)}</pre>",
         reply_markup=personal_all_marks_kb(is_table=True),
     )
 
@@ -150,7 +153,7 @@ def get_count_marks(marks: list[int]) -> list[str]:
         marks.count(2),
         marks.count(1),
     )
-    result: list[str] = []
+    result: list[str] = [f"<b>Всего — {fives + fours + threes + twos + ones}</b>"]
     if fives:
         result.append(f"Пятерок — {fives}")
     if fours:
@@ -177,7 +180,7 @@ async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
         )
         return
 
-    blocks: list[str] = ["<b>Мои четвертные оценки</b>"]
+    blocks: list[str] = ["<b>Твои четвертные оценки</b>"]
     totals: list[int | None] = [
         math.floor(float(r["wa_score"]) + 0.5) if r["wa_score"] is not None else None
         for r in rows
@@ -188,7 +191,7 @@ async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
     blocks.append(total_marks)
 
     absolute_score = (
-        f"Итоговый средний балл {sum(clean_totals) / len(clean_totals):.2f}"
+        f"Итоговый средний балл <b>{sum(clean_totals) / len(clean_totals):.2f}</b>"
     )
     blocks.append(absolute_score)
 
@@ -254,7 +257,7 @@ async def cmd_class_marks(callback: Message | CallbackQuery, db: Connection):
 
     # Сделать пагинацию (перелистывание через инлайн)
     await callback.message.edit_text(
-        f"<b>Оценки всего класса</b>\n\n{'\n'.join(blocks[:5])}",
+        f"<b>Оценки класса</b>\n\n{'\n'.join(blocks[:5])}",
         reply_markup=class_all_marks_kb(),
     )
     await callback.answer()
@@ -275,7 +278,7 @@ async def cmd_class_final(event: Message | CallbackQuery, db: Connection):
 
     subject_len: int = max(len(row["subject"]) for row in rows)
     lines: list[str] = [
-        f"{'Предмет':<{subject_len}} | {'Ср в классе':<12} | {'Твой':<4} | Разница"
+        f"{'Предмет':<{subject_len}} | {'Ср в классе':<12} | {'Мой':<4} | Разница"
     ]
     for r in rows:
         sub_str = f"{r['subject']:<{subject_len}}"

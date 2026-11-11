@@ -20,3 +20,7 @@ class UnknownTelegramIdError(IdsError):
 
 class UnknownRoleIdError(IdsError):
     """Неизвестный id роли"""
+
+
+class UserDataNotFound(DBError):
+    """Не найдены данные пользователя"""

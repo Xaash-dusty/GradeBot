@@ -22,6 +22,29 @@ def pluralize(number: int, one: str, two: str, many: str) -> str:
     return f"{number} {many}"
 
 
+def format_timedelta(delta: timedelta | None) -> str | None:
+    """Возвращает время красивой строкой вида 5ч 33мин"""
+    if delta is None:
+        return
+
+    total_seconds = int(delta.total_seconds())
+    days, remainder = divmod(total_seconds, 3600 * 24)
+    hours, remainder = divmod(remainder, 3600)
+    minutes, seconds = divmod(remainder, 60)
+
+    result: list[str] = []
+    if days:
+        result.append(f"{days}д" if days == 1 else f"{days}дн")
+    if hours:
+        result.append(f"{hours}ч")
+    if minutes:
+        result.append(f"{minutes}мин")
+    if seconds:
+        result.append(f"{seconds}сек")
+
+    return " ".join(result[:2])
+
+
 def get_role_info(role: str) -> str | None:
     match role:
         case "admin":
@@ -41,49 +64,47 @@ def get_role_info(role: str) -> str | None:
 
 
 def get_profile_text(
-    elapsed_time: timedelta | None, is_anon: bool, name: str, date_str: str, role: str
+    remaining_time: timedelta | None,
+    is_anon: bool,
+    name: str,
+    reg_date_str: str,
+    role: str,
 ) -> str:
     result: list[str] = ["<b>Профиль</b>"]
 
     result.append(
-        f"Имя — {name}. Это имя видят другие пользователи в оценках класса если у тебя отключена анонимность"
+        f"Имя — <b>{name}</b>. Это имя видят другие пользователи в оценках класса если у тебя выключена анонимность"
     )
+
     result.append(
-        "Анонимность включена, это значит что другие пользователи будут видеть 'Аноним' вместо твоего имени\n"
-        "Чтобы отключить анонимность, введи команду /deanon или воспользуйся клавиатурой ниже"
+        "Анонимность <b>включена</b>, это значит что другие пользователи будут видеть 'Аноним' вместо твоего имени\n"
+        "Чтобы выключить анонимность, введи команду /deanon или воспользуйся клавиатурой ниже"
         if is_anon
-        else "Анонимность отключена, это значит что другие пользователи будут видеть твое имя\n"
+        else "Анонимность <b>выключена</b>, это значит что другие пользователи будут видеть твое имя\n"
         "Чтобы включить анонимность, введи команду /anon или воспользуйся клавиатурой ниже"
     )
 
-    if elapsed_time is not None and elapsed_time < timedelta(days=1):
-        time_left: timedelta = timedelta(days=1) - elapsed_time
-        seconds = int(time_left.total_seconds())
-        hours, remainder = divmod(seconds, 3600)
-        minutes, _ = divmod(remainder, 60)
+    result.append("‼ Возможность смены анонимности доступна раз в 24 часа")
 
-        result.append(
-            f"Ты уже менял анонимность недавно. Возможность снова {'отключить' if is_anon else 'включить'} ее "
-            f"будет доступна через {hours}ч {minutes}мин"
-        )
+    remaining_time_str: str | None = format_timedelta(remaining_time)
+    result.append(
+        f"Ты уже менял анонимность недавно. Возможность снова {'выключить' if is_anon else 'включить'} ее "
+        f"будет доступна через {remaining_time_str}"
+        if remaining_time_str
+        else "Ты можешь сменить анонимность прямо сейчас"
+    )
 
     result.append(
-        "В расчетах средних баллов по классу принимает каждый ученик, даже тот, кто не зарегистрирован в боте"
+        "В расчетах средних баллов по классу учитывается каждый ученик, даже тот, кто не зарегистрирован в боте\n"
+        "Однако оценки конретных учеников ты можешь увидеть только если ученик зарегистрирован в боте"
     )
-    result.append(f"Роль — {role}. {get_role_info(role)}")
 
-    time_left = datetime.now() - datetime.fromisoformat(date_str)
+    result.append(f"Роль — <b>{role}</b>. {get_role_info(role)}")
 
-    total_seconds = int(time_left.total_seconds())
-    hours, remainder = divmod(total_seconds, 3600)
-    minutes, _ = divmod(remainder, 60)
-    days, hours = divmod(hours, 24)
-
-    total_date_str = (
-        f"{f'{days}д. ' if days else ''}{f'{hours}ч. ' if hours else ''}{minutes}мин"
-    )
+    reg_time_left: timedelta = datetime.now() - datetime.fromisoformat(reg_date_str)
+    reg_time_left_str = format_timedelta(reg_time_left)
     result.append(
-        f"Дата создания аккаунта: {date_str}\nС момента регистрации прошло {total_date_str}"
+        f"Дата создания аккаунта: {reg_date_str}\nТвоему аккаунту {reg_time_left_str}"
     )
 
     return "\n\n".join(result)

@@ -25,7 +25,7 @@ if IS_AMVERA:
 else:
     BASE_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
     DB_DIR = BASE_DATA_DIR / "database.db"
-    SESSION_LOG_PATH = BASE_DATA_DIR / "logs" / "session_logs.log"
+    SESSION_LOG_PATH = BASE_DATA_DIR / "logs" / "sessional_logs.log"
     TIMELESS_LOG_PATH = BASE_DATA_DIR / "logs" / "timeless_logs.log"
     MSG_LOG_PATH = BASE_DATA_DIR / "logs" / "messages_logs.log"
 

@@ -46,7 +46,7 @@ class UserSessionOuterMiddleware(BaseMiddleware):
             cause: str = ban_info["cause"]
             date: str = ban_info["date"]
 
-            text = f"❌ Вы забанены\nДата: {date}\nПричина: {cause}"
+            text = f"❌ Вы забанены\nДата: {date}\nПричина: {cause}\n\bСвязаться со мной @Xaash_dusty"
             if isinstance(event, Message):
                 await event.answer(text)
             elif isinstance(event, CallbackQuery):
