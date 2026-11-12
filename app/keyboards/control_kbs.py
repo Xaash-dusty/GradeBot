@@ -16,7 +16,7 @@ def admin_panel():
     builder.add(InlineKeyboardButton(text="Остановить бота", callback_data="stop_bot"))
     builder.add(InlineKeyboardButton(text="Данные", callback_data="data"))
 
-    builder.adjust(1)
+    builder.adjust(2)
     return builder.as_markup()
 
 

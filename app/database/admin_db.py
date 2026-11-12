@@ -69,8 +69,17 @@ async def get_users(db: Connection) -> list[Row]:
         INNER JOIN persons AS p ON p.person_id = ua.person_id
         LEFT JOIN bans AS b ON b.telegram_id = u.telegram_id
     """
-    
+
     async with db.execute(query) as cursor:
+        rows = await cursor.fetchall()
+
+    return rows
+
+
+async def get_comments(db: Connection) -> list[Row]:
+    async with db.execute(
+        "SELECT id, telegram_id AS tg_id, content, date FROM comments"
+    ) as cursor:
         rows = await cursor.fetchall()
 
     return rows

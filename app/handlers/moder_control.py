@@ -10,6 +10,7 @@ from aiosqlite import Connection, Row
 from app.database.admin_db import (
     ban_user,
     get_ban_list,
+    get_comments,
     get_users,
     is_banned,
     unban_user,
@@ -185,6 +186,8 @@ async def cb_user_list(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_users(db=db)
     blocks: list[str] = ["<b>Данные. Пользователи</b>"]
 
+    blocks.append(f"Всего пользователей: {len(rows)}")
+
     for n, r in enumerate(rows, start=1):
         un: str | None = r["username"]
         fn: str = r["first_name"][:10]
@@ -208,8 +211,10 @@ async def cb_person_list(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_persons(db=db)
     blocks: list[str] = ["<b>Данные. Ученики</b>\n"]
 
+    blocks.append(f"Всего учеников: {len(rows)}\n")
+
     for n, r in enumerate(rows, start=1):
-        blocks.append(f"<b>{n}</b>. {r['name']} | <code>{r['person_id']}</code>\n")
+        blocks.append(f"<b>{n}</b>. {r['name']} | <code>{r['person_id']}</code>")
 
     await callback.answer()
     await callback.message.edit_text(
@@ -222,10 +227,14 @@ async def cb_ban_list(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_ban_list(db=db)
 
     if not rows:
-        await callback.answer("Список банов пуст. Может стоит пополнить?", show_alert=True)
+        await callback.answer(
+            "Список банов пуст. Может стоит пополнить?", show_alert=True
+        )
         return
 
     blocks: list[str] = ["<b>Данные. Баны</b>\n"]
+
+    blocks.append(f"Всего банов: {len(rows)}")
 
     for n, r in enumerate(rows, start=1):
         if r["username"]:
@@ -240,4 +249,27 @@ async def cb_ban_list(callback: CallbackQuery, db: Connection):
     await callback.answer()
     await callback.message.edit_text(
         "\n".join(blocks), reply_markup=back_kb(callback="data")
+    )
+
+
+@router.callback_query(F.data == "comment_list")
+async def cb_comment_list(callback: CallbackQuery, db: Connection):
+    rows: list[Row] = await get_comments(db=db)
+
+    if not rows:
+        await callback.answer("Отзывов нет")
+        return
+
+    blocks: list[str] = ["<b>Данные. Отзывы</b>"]
+
+    blocks.append(f"Всего отзывов: {len(rows)}")
+
+    for r in rows:
+        blocks.append(
+            f"<b>{r['id']}</b>. ID: <code>{r['tg_id']}</code>\nDate: {r['date']}\n{r['content']}"
+        )
+
+    await callback.answer()
+    await callback.message.edit_text(
+        "\n\n".join(blocks), reply_markup=back_kb(callback="data")
     )
