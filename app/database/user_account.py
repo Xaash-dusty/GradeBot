@@ -167,9 +167,9 @@ async def remember_user(
 
     try:
         async with db.execute(query, (tg_id, username, first_name)) as cursor:
-            row = await cursor.fetchone()
+            role = await cursor.fetchone()
 
-        if row["registration_date"] == row["last_activity"]:
+        if role["registration_date"] == role["last_activity"]:
             logger.info(
                 f"Новый пользователь\n"
                 f"ID: {tg_id} | User: {username} | Name: {first_name}"
@@ -183,7 +183,7 @@ async def remember_user(
             """,
             (tg_id,),
         ) as cursor:
-            row = await cursor.fetchone()
+            role = await cursor.fetchone()
 
         await db.commit()
 
@@ -191,11 +191,11 @@ async def remember_user(
         await db.rollback()
         raise
 
-    if row is not None:
+    if role is not None:
         logger.info(
             f"Пользователю установлена роль\n"
             f"ID: {tg_id} | User: {username} | "
-            f"Name: {first_name} | Role_id: {row['role_id']}"
+            f"Name: {first_name} | Role_id: {role['role_id']}"
         )
 
 
@@ -210,3 +210,19 @@ async def get_ban_info(db: Connection, tg_id: int) -> Row:
         raise UserNotBannedError()
 
     return row
+
+
+async def leave_comment(db: Connection, tg_id: int, content: str) -> bool:
+    async with db.execute(
+        "INSERT OR IGNORE INTO comments (telegram_id, content) VALUES (?, ?) RETURNING id",
+        (tg_id, content),
+    ) as cursor:
+        row = await cursor.fetchone()
+
+    if row is None:
+        return False
+
+    logger.info(
+        f"Оставлен новый отзыв\nID: {tg_id} | №: {row['id']} | Content: {content}"
+    )
+    return True

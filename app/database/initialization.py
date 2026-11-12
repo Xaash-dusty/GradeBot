@@ -183,6 +183,17 @@ async def init_db(db: aiosqlite.Connection) -> None:
             ON DELETE CASCADE
             ON UPDATE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS comments (
+        id INTEGER PRIMARY KEY,
+        telegram_id INTEGER,
+        content TEXT NOT NULL,
+        date TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (telegram_id, content),
+        FOREIGN KEY (telegram_id) REFERENCES users (telegram_id)
+            ON DELETE SET NULL
+            ON UPDATE CASCADE
+    );
     """
 
     await db.executescript(create_tables_query)

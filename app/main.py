@@ -27,6 +27,7 @@ from app.middlewares.auth_mw import AuthMiddleware
 from app.middlewares.user_outer_mw import UserSessionOuterMiddleware
 from app.state_handlers.check_password import router as password_сhecking_router
 from app.state_handlers.class_subject import router as class_subject_router
+from app.state_handlers.leave_comment import router as comment_router
 from app.state_handlers.personal_subject import router as personal_subject_router
 from app.updater import auto_update_db
 
@@ -43,6 +44,7 @@ async def periodic_update(db: aiosqlite.Connection, interval: int) -> None:
 async def main():
     dp.include_routers(
         password_сhecking_router,
+        comment_router,
         personal_subject_router,
         class_subject_router,
         common_router,
