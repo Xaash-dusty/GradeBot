@@ -20,6 +20,7 @@ from app.handlers.admin_control import router as admin_router
 from app.handlers.common import router as common_router
 from app.handlers.fallbacks import router as fallbacks_router
 from app.handlers.marks import router as marks_router
+from app.handlers.moder_control import router as moder_router
 from app.handlers.profile import router as profile_router
 from app.handlers.works import router as works_router
 from app.middlewares.auth_mw import AuthMiddleware
@@ -46,6 +47,7 @@ async def main():
         class_subject_router,
         common_router,
         admin_router,
+        moder_router,
         profile_router,
         marks_router,
         works_router,

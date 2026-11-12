@@ -60,7 +60,7 @@ async def cmd_personal_marks(callback: CallbackQuery, db: Connection):
         await callback.answer("По какой-то причине оценки не найдены")
         logger.warning(
             "Пользователь не смог получить свои оценки\n"
-            f"Id: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
+            f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
         )
         return
 
@@ -85,7 +85,7 @@ async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
         await callback.answer("По какой-то причине оценки не найдены")
         logger.warning(
             "Пользователь не смог получить свои оценки\n"
-            f"Id: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
+            f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
         )
         return
 
@@ -176,7 +176,7 @@ async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
         await event.answer("По какой-то причине четвертные оценки не найдены")
         logger.warning(
             "Пользователь не смог получить свои четвертные оценки\n"
-            f"Id: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
+            f"ID: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
         )
         return
 
@@ -229,7 +229,7 @@ async def cmd_class_marks(callback: Message | CallbackQuery, db: Connection):
         await callback.answer("По какой-то причине оценки не найдены")
         logger.warning(
             "Пользователь не смог получить оценки класса\n"
-            f"Id: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
+            f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
         )
         return
 
@@ -272,7 +272,7 @@ async def cmd_class_final(event: Message | CallbackQuery, db: Connection):
         await event.answer("По какой-то причине четвертные оценки класса не найдены")
         logger.warning(
             "Пользователь не смог получить четвертные оценки класса\n"
-            f"Id: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
+            f"ID: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
         )
         return
 

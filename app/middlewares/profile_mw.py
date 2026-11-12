@@ -27,7 +27,7 @@ class GetUserDataMiddleware(BaseMiddleware):
         db: Connection = data.get("db")
 
         try:
-            user_data: dict[str, bool, str | None, str] = await get_user_data(
+            user_data: dict[str, str | bool | None] = await get_user_data(
                 db=db, tg_id=user.id
             )
         except UserDataNotFound:
@@ -37,7 +37,7 @@ class GetUserDataMiddleware(BaseMiddleware):
             )
             logger.error(
                 "Не удалось получить информацию об аккаунте\n"
-                f"Id: {user.id} | User: {user.username} | Name: {user.first_name}"
+                f"ID: {user.id} | User: {user.username} | Name: {user.first_name}"
             )
             return
         else:

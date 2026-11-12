@@ -19,7 +19,7 @@ else:
 
 async def is_subject_exists(db: Connection, subject: str) -> bool:
     async with db.execute(
-        "SELECT 1 FROM subjects AS s WHERE s.name = ?", (subject,)
+        "SELECT 1 FROM subjects AS s WHERE s.name = ? LIMIT 1", (subject,)
     ) as cursor:
         row = await cursor.fetchone()
         return row is not None

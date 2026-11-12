@@ -32,7 +32,7 @@ def calculate_stable_password(person_id: int) -> str:
 async def populate_person_passwords(db: aiosqlite.Connection) -> None:
     async with db.execute("""
         SELECT p.person_id FROM persons AS p
-        LEFT JOIN person_passwords AS pp ON pp.person_id = p.person_id
+            LEFT JOIN person_passwords AS pp ON pp.person_id = p.person_id
         WHERE pp.person_id IS NULL
     """) as cursor:
         rows = await cursor.fetchall()

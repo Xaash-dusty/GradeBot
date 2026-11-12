@@ -47,7 +47,7 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
             except AlreadyBanError:
                 logger.error(
                     "Забаненный пользователь смог ввести пароль более 2 раз, но не получилось отправить его в бан вновь\n"
-                    f"Id: {tg_id} | Attempt: {current_attempt}"
+                    f"ID: {tg_id} | Attempt: {current_attempt}"
                 )
                 await message.answer(
                     "Ты уже забанен. Не понимаю, как ты вообще смог ввести пароль"
@@ -65,7 +65,7 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
         )
         logger.warning(
             "Пользователь ввел неверный пароль\n"
-            f"Id: {tg_id} | Password: {password} | Person_id: {person_id} | Remains: {3 - current_attempt}"
+            f"ID: {tg_id} | Password: {password} | Person_id: {person_id} | Remains: {3 - current_attempt}"
         )
         return
 
