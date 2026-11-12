@@ -6,6 +6,7 @@ from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, TelegramObject
 from aiosqlite import Connection
 
+from app.database.exceptions import UserDataNotFound
 from app.database.user_account import (
     add_user,
     get_ban_info,
@@ -15,6 +16,7 @@ from app.database.user_account import (
 )
 
 msg_logger = logging.getLogger("messages")
+logger = logging.getLogger(__name__)
 
 
 class UserSessionOuterMiddleware(BaseMiddleware):
@@ -54,7 +56,15 @@ class UserSessionOuterMiddleware(BaseMiddleware):
 
             return
 
-        role: str = await get_role(db=self.db, tg_id=user.id)
+        try:
+            role: str = await get_role(db=self.db, tg_id=user.id)
+        except UserDataNotFound:
+            role = "guest"
+            logger.error(
+                f"Не удалось получить роль пользователя, установлена роль {role}\n"
+                f"ID: {user.id} | User: {user.username} | Name: {user.first_name}"
+            )
+
         has_acc: bool = await has_account(db=self.db, tg_id=user.id)
 
         data["role"] = role

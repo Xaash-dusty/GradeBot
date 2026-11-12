@@ -10,6 +10,10 @@ class AlreadyBanError(DBError):
     """Пользователь уже забанен"""
 
 
+class UserNotBannedError(DBError):
+    """Пользователь не забанен"""
+
+
 class IdsError(Exception):
     """Базовый класс для ошибок с id"""
 
