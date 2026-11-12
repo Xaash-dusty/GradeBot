@@ -148,6 +148,15 @@ async def has_person_account(db: Connection, person_id: int) -> bool:
     return row is not None
 
 
+async def is_new_user(db: Connection, tg_id: int) -> bool:
+    async with db.execute(
+        "SELECT 1 FROM users WHERE telegram_id = ? LIMIT 1", (tg_id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+
+    return row is None
+
+
 async def remember_user(
     db: Connection,
     tg_id: int,
