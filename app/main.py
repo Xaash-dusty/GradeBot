@@ -6,6 +6,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
+from app.admin_notifier import notify_admin
 from app.config import BOT_TOKEN, DB_DIR, setup_logging
 
 setup_logging()
@@ -67,6 +68,8 @@ async def main():
 
         dp.message.middleware(AuthMiddleware())
         dp.callback_query.middleware(AuthMiddleware())
+
+        await notify_admin(bot=bot, text="Бот запущен")
 
         await bot.delete_webhook(drop_pending_updates=True)
         await dp.start_polling(bot)

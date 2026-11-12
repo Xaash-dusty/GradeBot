@@ -6,12 +6,14 @@ from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, TelegramObject
 from aiosqlite import Connection, Row
 
+from app.admin_notifier import notify_admin
 from app.database.admin_db import is_banned
 from app.database.exceptions import UserDataNotFound
 from app.database.user_account import (
     get_ban_info,
     get_role,
     has_account,
+    is_new_user,
     remember_user,
 )
 
@@ -42,6 +44,11 @@ class UserSessionOuterMiddleware(BaseMiddleware):
             first_name=user.first_name,
             username=user.username,
         )
+
+        if await is_new_user(db=self.db, tg_id=user.id):
+            await notify_admin(
+                bot=event.bot, text="Получено сообщение от нового пользователя"
+            )
 
         if await is_banned(db=self.db, tg_id=user.id):
             ban_info: Row = await get_ban_info(db=self.db, tg_id=user.id)

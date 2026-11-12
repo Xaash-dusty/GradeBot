@@ -10,6 +10,7 @@ load_dotenv()
 # Проверка окружения Amvera
 IS_AMVERA = bool(os.getenv("AMVERA"))
 PASSWORD_SALT = os.getenv("PASSWORD_SALT")
+ADMIN_ID = os.getenv("ADMIN_ID")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DNEVNIK_API_TOKEN = os.getenv("DNEVNIK_API_TOKEN")

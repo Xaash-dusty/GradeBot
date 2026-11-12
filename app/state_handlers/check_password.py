@@ -6,6 +6,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message, User
 from aiosqlite import Connection
 
+from app.admin_notifier import notify_admin
 from app.database.admin_db import ban_user
 from app.database.exceptions import AlreadyBanError, CreateAccountError
 from app.database.user_account import (
@@ -89,6 +90,9 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
     else:
         await message.answer(
             "Аккаунт создан, теперь ты можешь отслеживать свои оценки, сравнивать их с оценками одноклассников и многое другое\n\nДля более подробной информации /help"
+        )
+        await notify_admin(
+            bot=message.bot, text=f"{user.mention_html('Пользователь')} создал аккаунт"
         )
         await state.clear()
 
