@@ -22,10 +22,11 @@ async def is_subject_exists(db: Connection, subject: str) -> bool:
         "SELECT 1 FROM subjects AS s WHERE s.name = ? LIMIT 1", (subject,)
     ) as cursor:
         row = await cursor.fetchone()
-        return row is not None
+
+    return row is not None
 
 
-async def get_subjects(db: Connection):
+async def get_subjects(db: Connection) -> list[Row]:
     if not excluded_ids:
         query = "SELECT name AS subject FROM subjects"
         params = ()
@@ -35,7 +36,24 @@ async def get_subjects(db: Connection):
         params = tuple(excluded_ids)
     async with db.execute(query, params) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
+
+
+async def is_person_exists(db: Connection, person_id: int) -> bool:
+    async with db.execute(
+        "SELECT 1 FROM persons WHERE person_id = ? LIMIT 1", (person_id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+
+    return row is not None
+
+
+async def get_persons(db: Connection) -> list[Row]:
+    async with db.execute("SELECT name, person_id FROM persons") as cursor:
+        rows = await cursor.fetchall()
+
+    return rows
 
 
 async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
@@ -55,7 +73,8 @@ async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
         """
     async with db.execute(query, (tg_id,)) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
 
 
 async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> list[Row]:
@@ -73,7 +92,8 @@ async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> li
         """
     async with db.execute(query, (tg_id, subject)) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
 
 
 async def get_user_period_works(db: Connection, tg_id: int, period: int) -> list[Row]:
@@ -92,10 +112,11 @@ async def get_user_period_works(db: Connection, tg_id: int, period: int) -> list
         """
     async with db.execute(query, (tg_id, period)) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
 
 
-async def get_user_controls(db: Connection, tg_id: int):
+async def get_user_controls(db: Connection, tg_id: int) -> list[Row]:
     query = """
         SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
             wt.title AS type, l.title AS title, l.date AS date
@@ -113,7 +134,8 @@ async def get_user_controls(db: Connection, tg_id: int):
         """
     async with db.execute(query, (tg_id,)) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
 
 
 async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
@@ -157,7 +179,8 @@ async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
         params = tuple(excluded_ids)
     async with db.execute(query, (tg_id, *params)) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
 
 
 async def get_class_marks(db: Connection) -> list[Row]:
@@ -196,7 +219,8 @@ async def get_class_marks(db: Connection) -> list[Row]:
         """
     async with db.execute(query) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
 
 
 async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
@@ -234,7 +258,8 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
         """
     async with db.execute(query, (subject,)) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
 
 
 async def get_class_period_works(db: Connection, period: int) -> list[Row]:
@@ -262,7 +287,8 @@ async def get_class_period_works(db: Connection, period: int) -> list[Row]:
         """
     async with db.execute(query, (period,)) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
 
 
 async def get_class_controls(db: Connection) -> list[Row]:
@@ -290,7 +316,8 @@ async def get_class_controls(db: Connection) -> list[Row]:
         """
     async with db.execute(query) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows
 
 
 async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
@@ -336,4 +363,5 @@ async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
         params = tuple(excluded_ids)
     async with db.execute(query, (tg_id, *params)) as cursor:
         rows = await cursor.fetchall()
-        return rows
+
+    return rows

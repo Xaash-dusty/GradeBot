@@ -57,7 +57,7 @@ async def cmd_personal_marks(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_user_marks(db=db, tg_id=callback.from_user.id)
 
     if not rows:
-        await callback.answer("По какой-то причине оценки не найдены")
+        await callback.answer("По какой-то причине оценки не найдены", show_alert=True)
         logger.warning(
             "Пользователь не смог получить свои оценки\n"
             f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
@@ -82,7 +82,7 @@ async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_user_marks(db=db, tg_id=callback.from_user.id)
 
     if not rows:
-        await callback.answer("По какой-то причине оценки не найдены")
+        await callback.answer("По какой-то причине оценки не найдены", show_alert=True)
         logger.warning(
             "Пользователь не смог получить свои оценки\n"
             f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
@@ -226,7 +226,7 @@ async def cmd_class_marks(callback: Message | CallbackQuery, db: Connection):
     rows: list[Row] = await get_class_marks(db=db)
 
     if not rows:
-        await callback.answer("По какой-то причине оценки не найдены")
+        await callback.answer("По какой-то причине оценки не найдены", show_alert=True)
         logger.warning(
             "Пользователь не смог получить оценки класса\n"
             f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
