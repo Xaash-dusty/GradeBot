@@ -4,15 +4,15 @@ from typing import Any
 
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, TelegramObject
-from aiosqlite import Connection
+from aiosqlite import Connection, Row
 
+from app.database.admin_db import is_banned
 from app.database.exceptions import UserDataNotFound
 from app.database.user_account import (
-    add_user,
     get_ban_info,
     get_role,
     has_account,
-    is_banned,
+    remember_user,
 )
 
 msg_logger = logging.getLogger("messages")
@@ -36,7 +36,7 @@ class UserSessionOuterMiddleware(BaseMiddleware):
 
         data["db"] = self.db
 
-        await add_user(
+        await remember_user(
             db=self.db,
             tg_id=user.id,
             first_name=user.first_name,
@@ -44,9 +44,9 @@ class UserSessionOuterMiddleware(BaseMiddleware):
         )
 
         if await is_banned(db=self.db, tg_id=user.id):
-            ban_info: dict[str, str] = await get_ban_info(db=self.db, tg_id=user.id)
+            ban_info: Row = await get_ban_info(db=self.db, tg_id=user.id)
             cause: str = ban_info["cause"]
-            date: str = ban_info["date"]
+            date: str = ban_info["ban_date"]
 
             text = f"❌ Вы забанены\nДата: {date}\nПричина: {cause}\n\bСвязаться со мной @Xaash_dusty"
             if isinstance(event, Message):

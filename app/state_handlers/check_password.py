@@ -3,15 +3,15 @@ import logging
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import Message
+from aiogram.types import Message, User
 from aiosqlite import Connection
 
+from app.database.admin_db import ban_user
 from app.database.exceptions import AlreadyBanError, CreateAccountError
 from app.database.user_account import (
-    ban_user,
     create_account,
     get_person_id_by_password,
-    is_valid_person_id,
+    has_person_account,
 )
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
         await message.answer("Пароль должен состоят из 8 символов\n\nОжидаю пароль...")
         return
 
-    tg_id: int = message.from_user.id
+    user: User | None = message.from_user
     password: str = message.text
     person_id: int | None = await get_person_id_by_password(db=db, password=password)
 
@@ -42,12 +42,12 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
         if current_attempt >= 3:
             try:
                 await ban_user(
-                    db=db, tg_id=tg_id, cause="Превышено кол-во попыток ввода пароля"
+                    db=db, tg_id=user.id, cause="Превышено кол-во попыток ввода пароля"
                 )
             except AlreadyBanError:
                 logger.error(
                     "Забаненный пользователь смог ввести пароль более 2 раз, но не получилось отправить его в бан вновь\n"
-                    f"ID: {tg_id} | Attempt: {current_attempt}"
+                    f"ID: {user.id} | User: {user.username} | Name: {user.first_name} | Attempt: {current_attempt}"
                 )
                 await message.answer(
                     "Ты уже забанен. Не понимаю, как ты вообще смог ввести пароль"
@@ -65,18 +65,23 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
         )
         logger.warning(
             "Пользователь ввел неверный пароль\n"
-            f"ID: {tg_id} | Password: {password} | Person_id: {person_id} | Remains: {3 - current_attempt}"
+            f"ID: {user.id} | User: {user.username} | Name: {user.first_name} | "
+            f"Password: {password} | Person_id: {person_id} | Remains: {3 - current_attempt}"
         )
         return
 
-    if not await is_valid_person_id(db=db, person_id=person_id):
+    if await has_person_account(db=db, person_id=person_id):
         await message.answer(
             "Произошла какая-то ошибка. Такой аккаунт уже существует\n\nПопробуй еще раз или обратись ко мне @Xaash_dusty"
+        )
+        logger.warning(
+            "При попытке создать аккаунт, такой person_id оказался привязан к другому аккаунту\n"
+            f"ID: {user.id} | User: {user.username} | Name: {user.first_name} | Person_id: {person_id}"
         )
         return
 
     try:
-        await create_account(db=db, tg_id=tg_id, person_id=person_id)
+        await create_account(db=db, tg_id=user.id, person_id=person_id)
     except CreateAccountError:
         await message.answer(
             "Не удалось создать аккаунт по неизвестной причине\n\nПопробуй еще раз или обратись ко мне @Xaash_dusty"

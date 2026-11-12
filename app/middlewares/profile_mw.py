@@ -5,7 +5,7 @@ from typing import Any
 
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, User
-from aiosqlite import Connection
+from aiosqlite import Connection, Row
 
 from app.database.exceptions import UserDataNotFound
 from app.database.user_account import get_user_data
@@ -27,7 +27,7 @@ class GetUserDataMiddleware(BaseMiddleware):
         db: Connection = data.get("db")
 
         try:
-            user_data: dict[str, str | bool | None] = await get_user_data(
+            user_data: Row = await get_user_data(
                 db=db, tg_id=user.id
             )
         except UserDataNotFound:
