@@ -1,9 +1,5 @@
-import logging
-
 from aiogram.filters import BaseFilter
 from aiogram.types import CallbackQuery, Message
-
-logger = logging.getLogger(__name__)
 
 
 class RoleFilter(BaseFilter):

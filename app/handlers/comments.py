@@ -1,18 +1,14 @@
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
 
-from app.database.user_account import leave_comment
-from app.keyboards.common_kbs import back_kb
+from app.database.users.comments import leave_comment
+from app.keyboards.common import back_kb
+from app.states.comments import LeaveCommentState
 
 router = Router()
-
-
-class LeaveComment(StatesGroup):
-    content = State()
 
 
 @router.message(Command("comment"), StateFilter(None))
@@ -25,16 +21,16 @@ async def cmd_comment(event: Message | CallbackQuery, state: FSMContext):
         await event.message.edit_text(
             "Какое сообщение ты хочешь написать...\nДля отмены /cancel"
         )
-    await state.set_state(LeaveComment.content)
+    await state.set_state(LeaveCommentState.content)
 
 
-@router.message(Command("cancel"), StateFilter(LeaveComment))
+@router.message(Command("cancel"), StateFilter(LeaveCommentState))
 async def cmd_cancel(message: Message, state: FSMContext):
     await state.clear()
     await message.answer("Отзыв отменен", reply_markup=back_kb(callback="profile"))
 
 
-@router.message(F.text, LeaveComment.content)
+@router.message(F.text, LeaveCommentState.content)
 async def leave_comment_content(message: Message, state: FSMContext, db: Connection):
     content: str = message.text.strip()
     if content.startswith("/"):

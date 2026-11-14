@@ -3,36 +3,25 @@ import sys
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
 
-from app.database.admin_db import (
-    change_role,
-    get_password_by_person_id,
-)
 from app.database.exceptions import UnknownRoleIdError, UnknownTelegramIdError
-from app.database.get_school_data import is_person_exists
-from app.database.user_account import has_account
-from app.filters.roles_filter import RoleFilter
-from app.keyboards.common_kbs import back_kb
-from app.keyboards.control_kbs import (
+from app.database.school.catalog import is_person_exists
+from app.database.users.accounts import has_user_account
+from app.database.users.credentials import get_password_by_person_id
+from app.database.users.roles import change_role
+from app.filters.roles import RoleFilter
+from app.keyboards.common import back_kb
+from app.keyboards.control import (
     admin_panel,
     retry_change_role_kb,
 )
+from app.states.admin import ReceivingPasswordState, SettingNewRoleState
 
 router = Router()
 router.message.filter(RoleFilter(allowed_roles=["admin"]))
 router.callback_query.filter(RoleFilter(allowed_roles=["admin"]))
-
-
-class SettingNewRole(StatesGroup):
-    tg_id = State()
-    role = State()
-
-
-class ReceivingPassword(StatesGroup):
-    person_id = State()
 
 
 @router.message(Command("admin"), StateFilter(None))
@@ -51,7 +40,7 @@ async def cmd_admin(event: Message | CallbackQuery):
 
 @router.callback_query(F.data == "set_role", StateFilter(None))
 async def cb_set_role(callback: CallbackQuery, state: FSMContext):
-    await state.set_state(SettingNewRole.tg_id)
+    await state.set_state(SettingNewRoleState.tg_id)
     await callback.answer()
     await callback.message.answer(
         "<b>Админ панель</b>\n\nОжидание телеграм id\nДля отмены /cancel"
@@ -60,7 +49,7 @@ async def cb_set_role(callback: CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data == "get_password", StateFilter(None))
 async def cb_get_password(callback: CallbackQuery, state: FSMContext):
-    await state.set_state(ReceivingPassword.person_id)
+    await state.set_state(ReceivingPasswordState.person_id)
     await callback.answer()
     await callback.message.answer(
         "<b>Админ панель</b>\n\nОжидание id ученика\nДля отмены /cancel"
@@ -78,7 +67,9 @@ async def cb_stop_bot(event: CallbackQuery):
     sys.exit(0)
 
 
-@router.message(Command("cancel"), StateFilter(SettingNewRole, ReceivingPassword))
+@router.message(
+    Command("cancel"), StateFilter(SettingNewRoleState, ReceivingPasswordState)
+)
 async def cmd_cancel(message: Message, state: FSMContext):
     await state.clear()
     await message.answer(
@@ -87,7 +78,7 @@ async def cmd_cancel(message: Message, state: FSMContext):
     )
 
 
-@router.message(F.text, SettingNewRole.tg_id)
+@router.message(F.text, SettingNewRoleState.tg_id)
 async def role_setting_tg_id(message: Message, state: FSMContext, db: Connection):
     if not message.text.isdigit():
         await message.answer("<b>Админ панель</b>\n\nВведи число\nДля отмены /cancel")
@@ -95,7 +86,7 @@ async def role_setting_tg_id(message: Message, state: FSMContext, db: Connection
 
     tg_id: int = message.text.strip()
 
-    if not await has_account(db=db, tg_id=tg_id):
+    if not await has_user_account(db=db, tg_id=tg_id):
         await message.answer(
             "<b>Админ панель</b>\n\n"
             "Такого пользователя не существует или у него нет аккаунта в боте\n"
@@ -104,11 +95,11 @@ async def role_setting_tg_id(message: Message, state: FSMContext, db: Connection
         return
 
     await state.update_data(tg_id=tg_id)
-    await state.set_state(SettingNewRole.role)
+    await state.set_state(SettingNewRoleState.role)
     await message.answer("<b>Админ панель</b>\n\nОжидание роли\nДля отмены /cancel")
 
 
-@router.message(F.text, SettingNewRole.role)
+@router.message(F.text, SettingNewRoleState.role)
 async def role_setting_role(message: Message, state: FSMContext, db: Connection):
     data: dict = await state.get_data()
     tg_id: int = data["tg_id"]
@@ -134,7 +125,7 @@ async def role_setting_role(message: Message, state: FSMContext, db: Connection)
         await state.clear()
 
 
-@router.message(F.text, ReceivingPassword.person_id)
+@router.message(F.text, ReceivingPasswordState.person_id)
 async def receiving_password_person_id(
     message: Message, state: FSMContext, db: Connection
 ):

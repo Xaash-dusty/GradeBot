@@ -5,13 +5,13 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection, Row
 
-from app.database.get_school_data import (
+from app.database.school.works import (
     get_class_controls,
     get_class_period_works,
     get_user_controls,
     get_user_period_works,
 )
-from app.keyboards.works_kbs import (
+from app.keyboards.works import (
     class_controls_kb,
     class_works_kb,
     class_works_menu,

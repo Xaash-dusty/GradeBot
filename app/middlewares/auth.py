@@ -6,7 +6,7 @@ from aiogram import BaseMiddleware
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message, TelegramObject
 
-from app.state_handlers.check_password import AuthStates
+from app.handlers.auth import AuthState
 
 logger = logging.getLogger(__name__)
 
@@ -23,17 +23,17 @@ class AuthMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         state: FSMContext = data.get("state")
+
+        if not state:
+            return await handler(event, data)
+
         has_acc: bool = data.get("has_acc")
         current_state = await state.get_state()
 
-        if (
-            not state
-            or has_acc
-            or current_state == AuthStates.waiting_for_password.state
-        ):
+        if has_acc or current_state == AuthState.waiting_for_password.state:
             return await handler(event, data)
 
-        await state.set_state(AuthStates.waiting_for_password)
+        await state.set_state(AuthState.waiting_for_password)
         await state.update_data(attempt=0)
 
         logger.info(
@@ -48,5 +48,6 @@ class AuthMiddleware(BaseMiddleware):
             )
         elif isinstance(event, CallbackQuery):
             await event.answer(
-                "Доступ ограничен. Введи пароль в чате. У тебя 3 попытки", show_alert=True
+                "Доступ ограничен. Введи пароль в чате. У тебя 3 попытки",
+                show_alert=True,
             )

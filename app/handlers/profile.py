@@ -1,4 +1,3 @@
-import logging
 from datetime import timedelta
 
 from aiogram import F, Router
@@ -6,12 +5,11 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
 
-from app.database.user_account import anonymize_account, deanonymize_account
-from app.keyboards.common_kbs import confirm_kb, profile_kb
-from app.middlewares.profile_mw import GetUserDataMiddleware
-from app.text_interface import format_timedelta, get_profile_text
-
-logger = logging.getLogger(__name__)
+from app.database.users.accounts import anonymize_account, deanonymize_account
+from app.keyboards.common import confirm_kb, profile_kb
+from app.middlewares.user_profile import GetUserDataMiddleware
+from app.texts.profile import get_profile_text
+from app.utils.text_interface import format_timedelta
 
 router = Router()
 router.message.middleware(GetUserDataMiddleware())

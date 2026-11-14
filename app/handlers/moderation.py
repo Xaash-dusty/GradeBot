@@ -3,45 +3,27 @@ import html
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection, Row
 
-from app.database.admin_db import (
-    ban_user,
-    get_ban_list,
-    get_comments,
-    get_users,
-    is_banned,
-    unban_user,
-)
-from app.database.exceptions import (
-    AlreadyBanError,
-    UserNotBannedError,
-)
-from app.database.get_school_data import get_persons
-from app.database.user_account import has_account
-from app.filters.roles_filter import RoleFilter
-from app.keyboards.common_kbs import back_kb
-from app.keyboards.control_kbs import (
+from app.database.exceptions import AlreadyBanError, UserNotBannedError
+from app.database.school.catalog import get_persons
+from app.database.users.accounts import get_users, has_user_account
+from app.database.users.comments import get_comments
+from app.database.users.moderation import ban_user, get_ban_list, is_banned, unban_user
+from app.filters.roles import RoleFilter
+from app.keyboards.common import back_kb
+from app.keyboards.control import (
     moder_panel,
     receiving_data_kb,
     retry_ban_kb,
     retry_unban_kb,
 )
+from app.states.moderation import BanUserState, UnbanUserState
 
 router = Router()
 router.message.filter(RoleFilter(allowed_roles=["admin", "moder"]))
 router.callback_query.filter(RoleFilter(allowed_roles=["admin", "moder"]))
-
-
-class BanUserState(StatesGroup):
-    tg_id = State()
-    cause = State()
-
-
-class UnbanUserState(StatesGroup):
-    tg_id = State()
 
 
 @router.message(Command("moder"), StateFilter(None))
@@ -93,7 +75,7 @@ async def ban_tg_id(message: Message, state: FSMContext, db: Connection):
 
     tg_id: int = message.text.strip()
 
-    if not await has_account(db=db, tg_id=tg_id):
+    if not await has_user_account(db=db, tg_id=tg_id):
         await message.answer(
             "<b>Модер панель</b>\n\n"
             "Такого пользователя не существует или у него нет аккаунта в боте\n"
@@ -145,7 +127,7 @@ async def unban_tg_id(message: Message, state: FSMContext, db: Connection):
 
     tg_id: int = message.text.strip()
 
-    if not await has_account(db=db, tg_id=tg_id):
+    if not await has_user_account(db=db, tg_id=tg_id):
         await message.answer(
             "<b>Модер панель</b>\n\n"
             "Такого пользователя не существует или у него нет аккаунта в боте\n"

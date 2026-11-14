@@ -8,7 +8,7 @@ from aiogram.types import TelegramObject, User
 from aiosqlite import Connection, Row
 
 from app.database.exceptions import UserDataNotFound
-from app.database.user_account import get_user_data
+from app.database.users.accounts import get_user_data
 
 logger = logging.getLogger(__name__)
 

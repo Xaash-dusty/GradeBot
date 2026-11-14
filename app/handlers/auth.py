@@ -2,30 +2,21 @@ import logging
 
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message, User
 from aiosqlite import Connection
 
 from app.admin_notifier import notify_admin
-from app.database.admin_db import ban_user
 from app.database.exceptions import AlreadyBanError, CreateAccountError
-from app.database.user_account import (
-    create_account,
-    get_person_id_by_password,
-    has_person_account,
-)
+from app.database.users.accounts import create_account, has_person_account
+from app.database.users.credentials import get_person_id_by_password
+from app.database.users.moderation import ban_user
+from app.states.auth import AuthState
 
 logger = logging.getLogger(__name__)
-
-
-class AuthStates(StatesGroup):
-    waiting_for_password = State()
-
-
 router = Router()
 
 
-@router.message(AuthStates.waiting_for_password, F.text, ~F.text.startswith("/"))
+@router.message(AuthState.waiting_for_password, F.text, ~F.text.startswith("/"))
 async def on_password(message: Message, state: FSMContext, db: Connection):
     if len(message.text.strip()) != 8:
         await message.answer("Пароль должен состоят из 8 символов\n\nОжидаю пароль...")
@@ -97,7 +88,7 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
         await state.clear()
 
 
-@router.message(AuthStates.waiting_for_password)
+@router.message(AuthState.waiting_for_password)
 async def on_invalid_password(message: Message, state: FSMContext):
     data: dict = await state.get_data()
     remains: int = 3 - data["attempt"]

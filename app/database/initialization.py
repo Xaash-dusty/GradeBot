@@ -1,10 +1,9 @@
-import asyncio
 import hashlib
 import logging
 
 import aiosqlite
 
-from app.config import DB_DIR, PASSWORD_SALT
+from app.config import PASSWORD_SALT
 
 logger = logging.getLogger(__name__)
 
@@ -206,13 +205,3 @@ async def init_db(db: aiosqlite.Connection) -> None:
     await db.commit()
 
     logger.info("Database has been initialized")
-
-
-async def main():
-    async with aiosqlite.connect(DB_DIR) as db:
-        db.row_factory = aiosqlite.Row
-        await init_db(db=db)
-
-
-if __name__ == "__main__":
-    asyncio.run(main())

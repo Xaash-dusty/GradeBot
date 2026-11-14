@@ -6,19 +6,12 @@ from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection, Row
 
-from app.database.get_school_data import (
-    get_class_final,
-    get_class_marks,
-    get_user_final,
-    get_user_marks,
-)
-from app.keyboards.marks_kbs import (
+from app.database.school.marks import get_class_marks, get_user_marks
+from app.keyboards.marks import (
     class_all_marks_kb,
-    class_final_kb,
     class_marks_menu,
     main_marks_menu,
     personal_all_marks_kb,
-    personal_final_kb,
     personal_marks_menu,
 )
 
@@ -129,83 +122,6 @@ async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
     )
 
 
-def get_total_marks(rows: list[Row], totals: list[int]) -> list[str]:
-    subject_len: int = max(len(row["subject"]) for row in rows)
-    lines: list[str] = [
-        f"{'Предмет':<{subject_len}} | {'Ср':<12} | {'Взвеш':<7} | Итог"
-    ]
-    for r, total in zip(rows, totals):
-        sub_str = f"{r['subject']:<{subject_len}}"
-        avg_str = f"{r['avg_score']:.2f}" if total else "Нет оценок"
-        wa_str = f"{r['wa_score']:.2f}" if total else "—"
-
-        lines.append(
-            f"{sub_str} | {avg_str:<12} | {wa_str:<7} | {total if total else '—'}"
-        )
-    return lines
-
-
-def get_count_marks(marks: list[int]) -> list[str]:
-    fives, fours, threes, twos, ones = (
-        marks.count(5),
-        marks.count(4),
-        marks.count(3),
-        marks.count(2),
-        marks.count(1),
-    )
-    result: list[str] = [f"<b>Всего — {fives + fours + threes + twos + ones}</b>"]
-    if fives:
-        result.append(f"Пятерок — {fives}")
-    if fours:
-        result.append(f"Четверок — {fours}")
-    if threes:
-        result.append(f"Троек — {threes}")
-    if twos:
-        result.append(f"Двоек — {twos}")
-    if ones:
-        result.append(f"Единиц — {ones}")
-    return result
-
-
-@router.message(Command("my_final"))
-@router.callback_query(F.data == "personal_final")
-async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
-    rows: list[Row] = await get_user_final(db=db, tg_id=event.from_user.id)
-
-    if not rows:
-        await event.answer("По какой-то причине четвертные оценки не найдены")
-        logger.warning(
-            "Пользователь не смог получить свои четвертные оценки\n"
-            f"ID: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
-        )
-        return
-
-    blocks: list[str] = ["<b>Твои четвертные оценки</b>"]
-    totals: list[int | None] = [
-        math.floor(float(r["wa_score"]) + 0.5) if r["wa_score"] is not None else None
-        for r in rows
-    ]
-    clean_totals: list[int] = list(filter(lambda x: x is not None, totals))
-
-    total_marks = f"<pre>{'\n'.join(get_total_marks(rows, totals))}</pre>"
-    blocks.append(total_marks)
-
-    absolute_score = (
-        f"Итоговый средний балл <b>{sum(clean_totals) / len(clean_totals):.2f}</b>"
-    )
-    blocks.append(absolute_score)
-
-    count_marks = f"{'\n'.join(get_count_marks(clean_totals))}"
-    blocks.append(f"Кол-во оценок:\n{count_marks}")
-    if isinstance(event, Message):
-        await event.answer("\n\n".join(blocks), reply_markup=personal_final_kb())
-    else:
-        await event.answer()
-        await event.message.edit_text(
-            "\n\n".join(blocks), reply_markup=personal_final_kb()
-        )
-
-
 @router.message(Command("class_marks"))
 @router.callback_query(F.data.startswith("class_marks_menu"))
 async def cmd_class_marks_menu(event: Message | CallbackQuery):
@@ -222,7 +138,7 @@ async def cmd_class_marks_menu(event: Message | CallbackQuery):
 
 
 @router.callback_query(F.data == "class_marks")
-async def cmd_class_marks(callback: Message | CallbackQuery, db: Connection):
+async def cmd_class_marks(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_class_marks(db=db)
 
     if not rows:
@@ -233,7 +149,7 @@ async def cmd_class_marks(callback: Message | CallbackQuery, db: Connection):
         )
         return
 
-    persons: dict[dict] = {}
+    persons: dict[int, dict] = {}
     for r in rows:
         if r["person_id"] not in persons:
             persons[r["person_id"]] = {"name": r["name"], "subjects": []}
@@ -261,41 +177,3 @@ async def cmd_class_marks(callback: Message | CallbackQuery, db: Connection):
         reply_markup=class_all_marks_kb(),
     )
     await callback.answer()
-
-
-@router.message(Command("class_final"))
-@router.callback_query(F.data == "class_final")
-async def cmd_class_final(event: Message | CallbackQuery, db: Connection):
-    rows: list[Row] = await get_class_final(db=db, tg_id=event.from_user.id)
-
-    if not rows:
-        await event.answer("По какой-то причине четвертные оценки класса не найдены")
-        logger.warning(
-            "Пользователь не смог получить четвертные оценки класса\n"
-            f"ID: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
-        )
-        return
-
-    subject_len: int = max(len(row["subject"]) for row in rows)
-    lines: list[str] = [
-        f"{'Предмет':<{subject_len}} | {'Ср в классе':<12} | {'Мой':<4} | Разница"
-    ]
-    for r in rows:
-        sub_str = f"{r['subject']:<{subject_len}}"
-
-        if r["class_avg"] is None:
-            lines.append(f"{sub_str} | {'Нет оценок':<12} | {'—':<4} | —")
-        elif r["my_avg"] is None:
-            lines.append(f"{sub_str} | {r['class_avg']:<12.2f} | {'—':<4} | —")
-        else:
-            diff: float = r["my_avg"] - r["class_avg"]
-            lines.append(
-                f"{sub_str} | {r['class_avg']:<12.2f} | {r['my_avg']:<4.2f} | {diff:+.2f}"
-            )
-
-    text = f"<b>{'Четвертные оценки класса'}</b>\n\n<pre>{'\n'.join(lines)}</pre>"
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=class_final_kb())
-    else:
-        await event.answer()
-        await event.message.edit_text(text, reply_markup=class_final_kb())

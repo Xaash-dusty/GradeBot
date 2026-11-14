@@ -7,15 +7,11 @@ from aiogram.types import CallbackQuery, Message, TelegramObject
 from aiosqlite import Connection, Row
 
 from app.admin_notifier import notify_admin
-from app.database.admin_db import is_banned
 from app.database.exceptions import UserDataNotFound
-from app.database.user_account import (
-    get_ban_info,
-    get_role,
-    has_account,
-    is_new_user,
-    remember_user,
-)
+from app.database.users.accounts import has_user_account
+from app.database.users.moderation import get_ban_info, is_banned
+from app.database.users.registration import is_new_user, remember_user
+from app.database.users.roles import get_role
 
 msg_logger = logging.getLogger("messages")
 logger = logging.getLogger(__name__)
@@ -38,17 +34,17 @@ class UserSessionOuterMiddleware(BaseMiddleware):
 
         data["db"] = self.db
 
+        if await is_new_user(db=self.db, tg_id=user.id):
+            await notify_admin(
+                bot=event.bot, text="Получено сообщение от нового пользователя"
+            )
+
         await remember_user(
             db=self.db,
             tg_id=user.id,
             first_name=user.first_name,
             username=user.username,
         )
-
-        if await is_new_user(db=self.db, tg_id=user.id):
-            await notify_admin(
-                bot=event.bot, text="Получено сообщение от нового пользователя"
-            )
 
         if await is_banned(db=self.db, tg_id=user.id):
             ban_info: Row = await get_ban_info(db=self.db, tg_id=user.id)
@@ -72,7 +68,7 @@ class UserSessionOuterMiddleware(BaseMiddleware):
                 f"ID: {user.id} | User: {user.username} | Name: {user.first_name}"
             )
 
-        has_acc: bool = await has_account(db=self.db, tg_id=user.id)
+        has_acc: bool = await has_user_account(db=self.db, tg_id=user.id)
 
         data["role"] = role
         data["has_acc"] = has_acc
