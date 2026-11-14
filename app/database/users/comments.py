@@ -46,10 +46,20 @@ async def leave_comment(db: Connection, tg_id: int, content: str) -> bool:
     return True
 
 
-async def delete_comment(db: Connection, comment_id: int) -> Row | None:
+async def delete_any_comment(db: Connection, comment_id: int) -> Row | None:
     async with db.execute(
         "DELETE FROM comments WHERE id = ? RETURNING telegram_id AS tg_id, content, date",
         (comment_id,),
+    ) as cursor:
+        row = await cursor.fetchone()
+
+    return row
+
+
+async def delete_own_comment(db: Connection, comment_id: int, tg_id: int) -> Row | None:
+    async with db.execute(
+        "DELETE FROM comments WHERE id = ? AND telegram_id = ? RETURNING content, date",
+        (comment_id, tg_id),
     ) as cursor:
         row = await cursor.fetchone()
 

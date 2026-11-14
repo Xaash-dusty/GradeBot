@@ -5,7 +5,7 @@ from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection, Row
 
 from app.database.users.comments import (
-    delete_comment,
+    delete_own_comment,
     get_comments,
     has_user_comments,
     leave_comment,
@@ -119,7 +119,9 @@ async def comment_delete_comment_id(
         await message.answer("Введи число или отмени /cancel")
         return
 
-    row: Row | None = await delete_comment(db=db, comment_id=int(comment_id))
+    row: Row | None = await delete_own_comment(
+        db=db, comment_id=int(comment_id), tg_id=message.from_user.id
+    )
 
     if row is None:
         await message.answer(

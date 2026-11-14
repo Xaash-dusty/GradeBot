@@ -9,7 +9,7 @@ from aiosqlite import Connection, Row
 from app.database.exceptions import AlreadyBanError, UserNotBannedError
 from app.database.school.catalog import get_persons
 from app.database.users.accounts import get_users, has_user_account
-from app.database.users.comments import delete_comment, get_comments
+from app.database.users.comments import delete_any_comment, get_comments
 from app.database.users.moderation import ban_user, get_ban_list, is_banned, unban_user
 from app.filters.roles import RoleFilter
 from app.keyboards.comment import comment_list_kb, comment_moderation_panel
@@ -59,7 +59,7 @@ async def cb_comment_delete(callback: CallbackQuery, state: FSMContext, db: Conn
 
     await state.set_state(CommentDeleteState.comment_id)
     await callback.answer()
-    await callback.message.edit_text(
+    await callback.message.answer(
         "<b>Управление отзывами</b>\n\nОжидание id отзыва\nДля отмены /cancel"
     )
 
@@ -103,7 +103,7 @@ async def comment_delete_comment_id(
         await message.answer("<b>Управление</b>\n\nВведи число или отмени /cancel")
         return
 
-    row: Row | None = await delete_comment(db=db, comment_id=int(comment_id))
+    row: Row | None = await delete_any_comment(db=db, comment_id=int(comment_id))
 
     if row is None:
         await message.answer(
@@ -112,7 +112,7 @@ async def comment_delete_comment_id(
         return
 
     await message.answer(
-        "<b>Управление</b>\n\nОтзыв удален\n"
+        "<b>Управление</b>\n\n<b>Отзыв удален</b>\n\n"
         f"Tg ID: {row['tg_id']}\nContent: {row['content']}\nDate: {row['date']}",
         reply_markup=comment_moderation_panel(role),
     )
