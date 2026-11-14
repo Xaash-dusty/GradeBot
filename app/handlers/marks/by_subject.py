@@ -6,7 +6,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
 from aiosqlite import Connection, Row
 
-from app.database.school.catalog import get_subjects, is_subject_exists
+from app.database.school.catalog import get_subjects, subject_exists
 from app.database.school.marks import get_class_subject_marks, get_user_subject_marks
 from app.keyboards.marks import class_marks_menu
 from app.keyboards.subjects import (
@@ -79,7 +79,7 @@ async def on_personal_subject(
     subject: str = (
         event.text if isinstance(event, Message) else event.data.split(":")[1]
     ).capitalize()
-    if not await is_subject_exists(db=db, subject=subject):
+    if not await subject_exists(db=db, subject=subject):
         await event.answer(
             "Такого предмета нет. Выбери корректный предмет, используя клавиатуру, или отмени выбор /cancel"
         )
@@ -136,7 +136,7 @@ async def on_class_subject(
     subject: str = (
         event.text if isinstance(event, Message) else event.data.split(":")[1]
     ).capitalize()
-    if not await is_subject_exists(db=db, subject=subject):
+    if not await subject_exists(db=db, subject=subject):
         await event.answer(
             "Такого предмета нет. Выбери корректный предмет, используя клавиатуру, или отмени выбор/cancel"
         )

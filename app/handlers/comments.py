@@ -2,32 +2,82 @@ from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
-from aiosqlite import Connection
+from aiosqlite import Connection, Row
 
-from app.database.users.comments import leave_comment
+from app.database.users.comments import (
+    delete_comment,
+    get_comments,
+    has_user_comments,
+    leave_comment,
+)
+from app.keyboards.comment import comment_delete_kb, comment_menu
 from app.keyboards.common import back_kb
-from app.states.comments import LeaveCommentState
+from app.states.comments import CommentDeleteState, LeaveCommentState
 
 router = Router()
 
 
 @router.message(Command("comment"), StateFilter(None))
-@router.callback_query(F.data == "comment", StateFilter(None))
-async def cmd_comment(event: Message | CallbackQuery, state: FSMContext):
+@router.callback_query(F.data == "comment_menu", StateFilter(None))
+async def cmd_comment_menu(event: Message | CallbackQuery):
     if isinstance(event, Message):
-        await event.answer("Какое сообщение ты хочешь написать...\nДля отмены /cancel")
+        await event.answer(
+            "<b>Отзывы</b>\n\nВыбери действие в меню ниже", reply_markup=comment_menu()
+        )
     else:
         await event.answer()
         await event.message.edit_text(
-            "Какое сообщение ты хочешь написать...\nДля отмены /cancel"
+            "<b>Отзывы</b>\n\nВыбери действие в меню ниже", reply_markup=comment_menu()
         )
+
+
+@router.callback_query(F.data == "my_comments")
+async def cb_my_comments(callback: CallbackQuery, db: Connection):
+    rows: list[Row] = await get_comments(db=db, tg_id=callback.from_user.id)
+
+    if not rows:
+        await callback.answer("Ты не оставлял отзывов")
+        return
+
+    blocks: list[str] = ["<b>Отзывы</b>"]
+
+    for r in rows:
+        blocks.append(
+            f"Отзыв №<b>{r['id']}</b>\nДата отзыва: {r['date']}\nСодержание: {r['content']}"
+        )
+
+    await callback.answer()
+    await callback.message.edit_text(
+        "\n\n".join(blocks), reply_markup=comment_delete_kb()
+    )
+
+
+@router.callback_query(F.data == "leave_comment", StateFilter(None))
+async def cb_leave_comment(callback: CallbackQuery, state: FSMContext):
+    await callback.answer()
+    await callback.message.answer(
+        "Какое сообщение ты хочешь написать...\nДля отмены /cancel"
+    )
     await state.set_state(LeaveCommentState.content)
 
 
-@router.message(Command("cancel"), StateFilter(LeaveCommentState))
+@router.callback_query(F.data == "delete_comment", StateFilter(None))
+async def cb_delete_comment(callback: CallbackQuery, state: FSMContext, db: Connection):
+    if not await has_user_comments(db=db, tg_id=callback.from_user.id):
+        await callback.answer("Ты не оставил ни 1 отзыва")
+        return
+
+    await callback.answer()
+    await callback.message.answer(
+        "Введи номер своего отзыва, которое ты хочешь удалить\nДля отмены /cancel"
+    )
+    await state.set_state(CommentDeleteState.comment_id)
+
+
+@router.message(Command("cancel"), StateFilter(LeaveCommentState, CommentDeleteState))
 async def cmd_cancel(message: Message, state: FSMContext):
     await state.clear()
-    await message.answer("Отзыв отменен", reply_markup=back_kb(callback="profile"))
+    await message.answer("Отзыв отменен", reply_markup=back_kb(callback="comment_menu"))
 
 
 @router.message(F.text, LeaveCommentState.content)
@@ -41,7 +91,7 @@ async def leave_comment_content(message: Message, state: FSMContext, db: Connect
 
     if len(content) > 50:
         await message.answer(
-            "Слишком длинное сообщение. Максимальная длина 50 символов\nДля отмены отзыва /cancel"
+            "Слишком длинное сообщение. Максимальная длина 50 символов\nЧтобы отменить отправку отзыва /cancel"
         )
         return
 
@@ -52,5 +102,34 @@ async def leave_comment_content(message: Message, state: FSMContext, db: Connect
         )
         return
 
-    await message.answer("Отзыв успешно оставлен. Блародарю за то, что уделил время")
+    await message.answer(
+        "Отзыв успешно оставлен. Блародарю за то, что уделил время и оставил отзыв",
+        reply_markup=back_kb(callback="comment_menu"),
+    )
+    await state.clear()
+
+
+@router.message(F.text, CommentDeleteState.comment_id)
+async def comment_delete_comment_id(
+    message: Message, state: FSMContext, db: Connection
+):
+    comment_id: str = message.text.strip()
+
+    if not comment_id.isdigit():
+        await message.answer("Введи число или отмени /cancel")
+        return
+
+    row: Row | None = await delete_comment(db=db, comment_id=int(comment_id))
+
+    if row is None:
+        await message.answer(
+            "Не удалось удалить отзыв: возможно ты указал неправильный номер, попробуй еще раз или отмени /cancel"
+        )
+        return
+
+    await message.answer(
+        "<b>Отзывы</b>\n\nОтзыв удален\n"
+        f"Дата добавления: {row['date']}\nСодержание: {row['content']}",
+        reply_markup=back_kb(callback="comment_menu"),
+    )
     await state.clear()

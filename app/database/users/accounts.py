@@ -81,6 +81,7 @@ async def anonymize_account(db: Connection, tg_id: int) -> None:
     Включает анонимность и обновляет время последнего изменения на текущее время
     Проверка на возможность изменения осуществляется в хэндлере
     """
+    # TODO При неудачной смене анонимности возвращать False иначе True
     time_str: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     async with db.execute(
         "UPDATE user_anon SET is_anon = 1, last_change_time = ? WHERE telegram_id = ?",
@@ -103,6 +104,7 @@ async def deanonymize_account(db: Connection, tg_id: int) -> None:
     Выключает анонимность и обновляет время последнего изменения на текущее время
     Проверка на возможность изменения осуществляется в хэндлере
     """
+    # TODO При неудачной смене анонимности возвращать False иначе True
     time_str: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     async with db.execute(
         "UPDATE user_anon SET is_anon = 0, last_change_time = ? WHERE telegram_id = ?",

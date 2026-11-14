@@ -17,7 +17,7 @@ def get_role_info(role: str) -> str | None:
             return (
                 "Это вступительная роль. Она дает доступ только к базовым функциям бота"
             )
-        case "_":
+        case _:
             pass
 
 

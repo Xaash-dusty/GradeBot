@@ -29,7 +29,7 @@ router = Router()
 async def cmd_marks_menu(event: Message | CallbackQuery):
     text = "<b>Глобальное меню работ</b>\n\nВыбери, что ты хочешь узнать"
     if isinstance(event, Message):
-        await event.answer("", reply_markup=main_works_menu())
+        await event.answer(text, reply_markup=main_works_menu())
     else:
         await event.answer()
         await event.message.edit_text(text, reply_markup=main_works_menu())

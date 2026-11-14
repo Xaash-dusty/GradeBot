@@ -14,10 +14,10 @@ router = Router()
 
 router.include_routers(
     auth_router,
-    comments_router,
-    common_router,
     admin_router,
     moderation_router,
+    comments_router,
+    common_router,
     profile_router,
     marks_router,
     works_router,

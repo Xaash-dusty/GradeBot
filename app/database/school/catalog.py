@@ -38,7 +38,7 @@ async def get_persons(db: Connection) -> list[Row]:
     return rows
 
 
-async def is_subject_exists(db: Connection, subject: str) -> bool:
+async def subject_exists(db: Connection, subject: str) -> bool:
     async with db.execute(
         "SELECT 1 FROM subjects AS s WHERE s.name = ? LIMIT 1", (subject,)
     ) as cursor:
@@ -47,7 +47,7 @@ async def is_subject_exists(db: Connection, subject: str) -> bool:
     return row is not None
 
 
-async def is_person_exists(db: Connection, person_id: int) -> bool:
+async def person_exists(db: Connection, person_id: int) -> bool:
     async with db.execute(
         "SELECT 1 FROM persons WHERE person_id = ? LIMIT 1", (person_id,)
     ) as cursor:

@@ -5,10 +5,24 @@ from aiosqlite import Connection, Row
 logger = logging.getLogger(__name__)
 
 
-async def get_comments(db: Connection) -> list[Row]:
+async def has_user_comments(db: Connection, tg_id: int):
     async with db.execute(
-        "SELECT id, telegram_id AS tg_id, content, date FROM comments"
+        "SELECT 1 FROM comments WHERE telegram_id = ? LIMIT 1", (tg_id,)
     ) as cursor:
+        row = await cursor.fetchone()
+
+    return row is not None
+
+
+async def get_comments(db: Connection, tg_id: int | None = None) -> list[Row]:
+    if tg_id is None:
+        query = "SELECT id, telegram_id AS tg_id, content, date FROM comments"
+        params = ()
+    else:
+        query = "SELECT id, content, date FROM comments WHERE telegram_id = ?"
+        params = (tg_id,)
+
+    async with db.execute(query, params) as cursor:
         rows = await cursor.fetchall()
 
     return rows
@@ -30,3 +44,13 @@ async def leave_comment(db: Connection, tg_id: int, content: str) -> bool:
         f"Оставлен новый отзыв\nID: {tg_id} | №: {row['id']} | Content: {content}"
     )
     return True
+
+
+async def delete_comment(db: Connection, comment_id: int) -> Row | None:
+    async with db.execute(
+        "DELETE FROM comments WHERE id = ? RETURNING telegram_id AS tg_id, content, date",
+        (comment_id,),
+    ) as cursor:
+        row = await cursor.fetchone()
+
+    return row

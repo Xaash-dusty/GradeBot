@@ -7,7 +7,7 @@ from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
 
 from app.database.exceptions import UnknownRoleIdError, UnknownTelegramIdError
-from app.database.school.catalog import is_person_exists
+from app.database.school.catalog import person_exists
 from app.database.users.accounts import has_user_account
 from app.database.users.credentials import get_password_by_person_id
 from app.database.users.roles import change_role
@@ -29,12 +29,12 @@ router.callback_query.filter(RoleFilter(allowed_roles=["admin"]))
 async def cmd_admin(event: Message | CallbackQuery):
     if isinstance(event, Message):
         await event.answer(
-            "<b>Админ панель</b>\n\nВыбери действие ниже", reply_markup=admin_panel()
+            "<b>Управление</b>\n\nВыбери действие ниже", reply_markup=admin_panel()
         )
     else:
         await event.answer()
         await event.message.edit_text(
-            "<b>Админ панель</b>\n\nВыбери действие ниже", reply_markup=admin_panel()
+            "<b>Управление</b>\n\nВыбери действие ниже", reply_markup=admin_panel()
         )
 
 
@@ -43,7 +43,7 @@ async def cb_set_role(callback: CallbackQuery, state: FSMContext):
     await state.set_state(SettingNewRoleState.tg_id)
     await callback.answer()
     await callback.message.answer(
-        "<b>Админ панель</b>\n\nОжидание телеграм id\nДля отмены /cancel"
+        "<b>Управление</b>\n\nОжидание телеграм id\nДля отмены /cancel"
     )
 
 
@@ -52,7 +52,7 @@ async def cb_get_password(callback: CallbackQuery, state: FSMContext):
     await state.set_state(ReceivingPasswordState.person_id)
     await callback.answer()
     await callback.message.answer(
-        "<b>Админ панель</b>\n\nОжидание id ученика\nДля отмены /cancel"
+        "<b>Управление</b>\n\nОжидание id ученика\nДля отмены /cancel"
     )
 
 
@@ -60,10 +60,10 @@ async def cb_get_password(callback: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data == "stop_bot")
 async def cb_stop_bot(event: CallbackQuery):
     if isinstance(event, Message):
-        await event.answer("<b>Админ панель</b>\n\nБот остановлен")
+        await event.answer("<b>Управление</b>\n\nБот остановлен")
     else:
         await event.answer()
-        await event.message.answer("<b>Админ панель</b>\n\nБот остановлен")
+        await event.message.answer("<b>Управление</b>\n\nБот остановлен")
     sys.exit(0)
 
 
@@ -73,30 +73,30 @@ async def cb_stop_bot(event: CallbackQuery):
 async def cmd_cancel(message: Message, state: FSMContext):
     await state.clear()
     await message.answer(
-        "<b>Админ панель</b>\n\nФорма отменена",
+        "<b>Управление</b>\n\nФорма отменена",
         reply_markup=back_kb(callback="admin_panel"),
     )
 
 
 @router.message(F.text, SettingNewRoleState.tg_id)
 async def role_setting_tg_id(message: Message, state: FSMContext, db: Connection):
-    if not message.text.isdigit():
-        await message.answer("<b>Админ панель</b>\n\nВведи число\nДля отмены /cancel")
+    tg_id: str = message.text.strip()
+
+    if not tg_id.isdigit():
+        await message.answer("<b>Управление</b>\n\nВведи число\nДля отмены /cancel")
         return
 
-    tg_id: int = message.text.strip()
-
-    if not await has_user_account(db=db, tg_id=tg_id):
+    if not await has_user_account(db=db, tg_id=int(tg_id)):
         await message.answer(
-            "<b>Админ панель</b>\n\n"
+            "<b>Управление</b>\n\n"
             "Такого пользователя не существует или у него нет аккаунта в боте\n"
             "Попробуй ввести другой id или отмени форму /cancel"
         )
         return
 
-    await state.update_data(tg_id=tg_id)
+    await state.update_data(tg_id=int(tg_id))
     await state.set_state(SettingNewRoleState.role)
-    await message.answer("<b>Админ панель</b>\n\nОжидание роли\nДля отмены /cancel")
+    await message.answer("<b>Управление</b>\n\nОжидание роли\nДля отмены /cancel")
 
 
 @router.message(F.text, SettingNewRoleState.role)
@@ -109,17 +109,17 @@ async def role_setting_role(message: Message, state: FSMContext, db: Connection)
         await change_role(db=db, tg_id=tg_id, new_role=new_role)
     except UnknownTelegramIdError:
         await message.answer(
-            "<b>Админ панель</b>\n\nПользователь не найден, форма отменена",
+            "<b>Управление</b>\n\nПользователь не найден, форма отменена",
             reply_markup=retry_change_role_kb(),
         )
         await state.clear()
     except UnknownRoleIdError:
         await message.answer(
-            "<b>Админ панель</b>\n\nРоль не найдена, попробуй ввести роль снова или отмени форму /cancel"
+            "<b>Управление</b>\n\nРоль не найдена, попробуй ввести роль снова или отмени форму /cancel"
         )
     else:
         await message.answer(
-            f"<b>Админ панель</b>\n\nРоль изменена\nId: {tg_id}\nNew role: {new_role}",
+            f"<b>Управление</b>\n\nРоль изменена\nId: {tg_id}\nNew role: {new_role}",
             reply_markup=back_kb(callback="admin_panel"),
         )
         await state.clear()
@@ -129,19 +129,21 @@ async def role_setting_role(message: Message, state: FSMContext, db: Connection)
 async def receiving_password_person_id(
     message: Message, state: FSMContext, db: Connection
 ):
-    if not message.text.isdigit():
-        await message.answer("<b>Админ панель</b>\n\nВведи число\nДля отмены /cancel")
+    person_id: str = message.text.strip()
+
+    if not person_id.isdigit():
+        await message.answer("<b>Управление</b>\n\nВведи число\nДля отмены /cancel")
         return
 
-    person_id = int(message.text.strip())
-
-    if not await is_person_exists(db=db, person_id=person_id):
+    if not await person_exists(db=db, person_id=int(person_id)):
         await message.answer(
-            "<b>Админ панель</b>\n\nТакого ученика нет\nПопробуй еще раз или отмени /cancel"
+            "<b>Управление</b>\n\nТакого ученика нет\nПопробуй еще раз или отмени /cancel"
         )
         return
 
-    password: str | None = await get_password_by_person_id(db=db, person_id=person_id)
+    password: str | None = await get_password_by_person_id(
+        db=db, person_id=int(person_id)
+    )
 
     await message.answer(password, reply_markup=back_kb(callback="admin_panel"))
     await state.clear()

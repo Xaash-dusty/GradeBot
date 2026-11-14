@@ -18,14 +18,15 @@ def main_menu():
         InlineKeyboardButton(
             text="Работы",
             callback_data="works_menu",
-            style=ButtonStyle.PRIMARY,
+            style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Профиль", callback_data="profile", style=ButtonStyle.DANGER
+            text="Профиль", callback_data="profile", style=ButtonStyle.PRIMARY
         )
     )
+    builder.add(InlineKeyboardButton(text="Отзывы", callback_data="comment_menu", style=ButtonStyle.DANGER))
 
     builder.adjust(1)
     return builder.as_markup()
@@ -39,13 +40,6 @@ def profile_kb(is_anon: bool):
             text=f"{'Выключить' if is_anon else 'Включить'} анонимность",
             callback_data=f"{'deanonymize' if is_anon else 'anonymize'}",
             style=ButtonStyle.DANGER if is_anon else ButtonStyle.SUCCESS,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Оставить отзыв",
-            callback_data="comment",
-            style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
