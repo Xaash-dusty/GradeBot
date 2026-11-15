@@ -50,7 +50,7 @@ async def cmd_class_final(event: Message | CallbackQuery, db: Connection):
 
     subject_len: int = max(len(row["subject"]) for row in rows)
     lines: list[str] = [
-        f"{'Предмет':<{subject_len}} | {'Ср в классе':<12} | {'Мой':<4} | Разница"
+        f"{'Предмет':<{subject_len}} | {'Ср в классе':<12} | {'Твой':<4} | Разница"
     ]
     for r in rows:
         sub_str = f"{r['subject']:<{subject_len}}"

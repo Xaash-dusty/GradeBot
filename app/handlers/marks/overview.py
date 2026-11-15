@@ -23,7 +23,11 @@ logger = logging.getLogger(__name__)
 @router.message(Command("marks"))
 @router.callback_query(F.data == "marks_menu")
 async def cmd_marks_menu(event: Message | CallbackQuery):
-    text = "<b>Оценки</b>\n\nВыбери, что ты хочешь узнать"
+    text = (
+        "<b>Оценки</b>\n\n"
+        "Здесь ты можешь посмотреть свои оценки или узнать, как дела у класса.\n\n"
+        "Выбирай нужный раздел."
+    )
     if isinstance(event, Message):
         await event.answer(text, reply_markup=main_marks_menu())
     else:
@@ -34,7 +38,11 @@ async def cmd_marks_menu(event: Message | CallbackQuery):
 @router.message(Command("my_marks"))
 @router.callback_query(F.data.startswith("personal_marks_menu"))
 async def cmd_personal_marks_menu(event: Message | CallbackQuery):
-    text = "<b>Твои оценки</b>\n\nВыбери, что ты хочешь узнать"
+    text = (
+        "<b>Твои оценки</b>\n\n"
+        "Посмотри все свои оценки, выбери отдельный предмет "
+        "или открой сводку со средними и итоговыми оценками."
+    )
     if isinstance(event, Message):
         await event.answer(text, reply_markup=personal_marks_menu())
     else:
@@ -79,7 +87,7 @@ async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
         return
 
     subject_len: int = max(len(r["subject"].split(" ")[0]) for r in rows)
-    lines: list[str] = [f"{'Предмет':^{subject_len}} | Оценки"]
+    lines: list[str] = [f"{'Предмет':<{subject_len}} | Оценки"]
 
     for r in rows:
         sub: str = r["subject"].split()[0]
@@ -96,7 +104,11 @@ async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
 @router.message(Command("class_marks"))
 @router.callback_query(F.data.startswith("class_marks_menu"))
 async def cmd_class_marks_menu(event: Message | CallbackQuery):
-    text = "<b>Меню оценок класса</b>\n\nВыбери, что ты хочешь узнать"
+    text = (
+        "<b>Оценки класса</b>\n\n"
+        "Посмотри оценки одноклассников, выбери конкретный предмет "
+        "или сравни свои результаты с классом."
+    )
     if isinstance(event, Message):
         await event.answer(text, reply_markup=class_marks_menu())
     else:

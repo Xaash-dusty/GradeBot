@@ -9,15 +9,16 @@ class SubjectMarksStatistics(TypedDict):
     subject: str
     marks_str: str
     count: int
+    wa_score: float
 
 
 def _format_subjects(subjects: list[str], short: bool = False) -> str:
     """Склоняет слово 'предмет' и оборачивает названия в жирный шрифт."""
     if len(subjects) == 1:
-        return f"{'по предмету ' if not short else ''}<b>{subjects[0]}</b>"
+        return f"{'по предмету ' if not short else ''}{subjects[0]}"
 
     short_subjects: list[str] = [s.split()[0] for s in subjects]
-    return f"{'по предметам ' if not short else ''}<b>{', '.join(short_subjects)}</b>"
+    return f"{'по предметам ' if not short else ''}{', '.join(short_subjects)}"
 
 
 def get_personal_marks_info(rows: list[Row]) -> str:
@@ -34,7 +35,7 @@ def get_personal_marks_info(rows: list[Row]) -> str:
 
         # Пропускаем предметы без оценок, но запоминаем их для статистики
         if not raw_marks or not str(raw_marks).strip():
-            empty_subjects.append(subject)
+            empty_subjects.append(subject.split()[0])
             continue
 
         marks_list: list[int] = [int(m.strip()) for m in raw_marks.split()]
@@ -45,29 +46,30 @@ def get_personal_marks_info(rows: list[Row]) -> str:
                 "subject": subject,
                 "marks_str": ", ".join(map(str, marks_list)),
                 "count": len(marks_list),
+                "wa_score": r["wa_score"],
             }
         )
 
         # Аналитика по конкретному предмету
         if len(marks_list) > 1 and set(marks_list) == {5}:
-            only_fives.append(subject)
+            only_fives.append(subject.split()[0])
 
         if 1 in marks_list or 2 in marks_list:
-            bad_marks_subjects.append(subject)
+            bad_marks_subjects.append(subject.split()[0])
 
     if not active_subjects:
         return (
-            "📚 <b>Все твои оценки</b>\n\n"
+            "📚 <b>Твои оценки</b>\n\n"
             "Пока здесь пусто — ни одной оценки еще не выставлено."
         )
 
-    blocks: list[str] = ["📚 <b>Все твои оценки</b>\n"]
+    blocks: list[str] = ["📚 <b>Твои оценки</b>\n"]
 
     # 1. Список предметов и оценок (компактный вид)
     subject_lines: list[str] = []
     for idx, item in enumerate(active_subjects, start=1):
         subject_lines.append(
-            f"<b>{idx}. {item['subject']}</b>\n└ <code>{item['marks_str']}</code>"
+            f"<b>{idx}. {item['subject']} — {item['wa_score']:.2f}</b>\n└ <code>{item['marks_str']}</code>"
         )
     blocks.append("\n".join(subject_lines))
 
@@ -96,10 +98,8 @@ def get_personal_marks_info(rows: list[Row]) -> str:
     blocks.append("\n".join(stats_lines))
 
     # 3. Интересные факты и акценты
-    facts: list[str] = []
-
     if len(active_subjects) == 1:
-        facts.append("📌 Оценки выставлены только по одному предмету.")
+        blocks.append("📌 Оценки выставлены только по одному предмету.")
     else:
         max_subj: SubjectMarksStatistics = max(
             active_subjects, key=lambda x: x["count"]
@@ -108,29 +108,28 @@ def get_personal_marks_info(rows: list[Row]) -> str:
             active_subjects, key=lambda x: x["count"]
         )
 
-        facts.append(
-            f"🔥 Больше всего оценок — {_format_subjects([max_subj['subject']], True)}"
+        blocks.append(
+            f"🔥 <b>Больше всего оценок</b> — {_format_subjects([max_subj['subject']], True)}"
             f" ({max_subj['count']} шт.)"
         )
         if max_subj["count"] != min_subj["count"]:
-            facts.append(
-                f"❄️ Меньше всего — {_format_subjects([min_subj['subject']], True)}"
+            blocks.append(
+                f"❄️ <b>Меньше всего</b> — {_format_subjects([min_subj['subject']], True)}"
                 f" ({min_subj['count']} шт.)"
             )
 
     if empty_subjects:
-        facts.append(f"📭 Пока нет оценок {_format_subjects(empty_subjects)}")
+        blocks.append(f"📭 <b>Пока нет оценок:</b>\n{', '.join(empty_subjects)}")
 
     if only_fives:
-        facts.append(f"🏆 Ты круглый отличник {_format_subjects(only_fives)}")
-
-    if bad_marks_subjects:
-        facts.append(
-            f"⚠️ Есть двойки или единицы {_format_subjects(bad_marks_subjects)}"
+        blocks.append(
+            f"🏆 <b>Предметы с одними лишь пятерками:</b>\n{', '.join(only_fives)}"
         )
 
-    if facts:
-        blocks.append("💡 <b>Интересное:</b>\n" + "\n".join(facts))
+    if bad_marks_subjects:
+        blocks.append(
+            f"⚠️ <b>Есть двойки или единицы:</b>\n{', '.join(bad_marks_subjects)}"
+        )
 
     return "\n\n".join(blocks)
 
@@ -149,9 +148,9 @@ def _format_extremes_with_note(items: list[SubjectFinalStatistics]) -> str:
     for item in items:
         subject: str = item["subject"].split()[0]
         if item["quantity"] == 1:
-            formatted_names.append(f"<b>{subject}</b> <i>(1 оценка)</i>")
+            formatted_names.append(f"{subject} <i>(1 оценка)</i>")
         else:
-            formatted_names.append(f"<b>{subject}</b>")
+            formatted_names.append(f"{subject}")
 
     return f"{', '.join(formatted_names)}"
 
@@ -167,7 +166,7 @@ def get_personal_final_info(rows: list[Row]) -> str:
         quantity: int | None = r["quantity"]
 
         if not quantity:
-            empty_subjects.append(subject)
+            empty_subjects.append(subject.split()[0])
             continue
 
         wa = r["wa_score"]
@@ -185,7 +184,7 @@ def get_personal_final_info(rows: list[Row]) -> str:
         )
 
         if (4.4 <= wa <= 4.6) or (3.4 <= wa <= 3.6):
-            borderline_subjects.append(subject)
+            borderline_subjects.append(subject.split()[0])
 
     if not active_subjects:
         return (
@@ -218,8 +217,9 @@ def get_personal_final_info(rows: list[Row]) -> str:
         1: "Единиц",
     }
 
+    blocks.append(f"🏅 <b>Средний итоговый балл:</b> {avg_final_grade:.2f}")
+
     stats_lines: list[str] = [
-        f"🏅 <b>Средний итоговый балл:</b> {avg_final_grade:.2f}",
         f"📊 <b>Аттестовано предметов:</b> {amount_finals}/{amount_finals + len(empty_subjects)} (качество: {good_percent}%)",
     ]
     for grade in (5, 4, 3, 2, 1):
@@ -251,12 +251,12 @@ def get_personal_final_info(rows: list[Row]) -> str:
         ]
 
         blocks.append(
-            f"🔥 Самый высокий балл {max_wa:.2f} — {_format_extremes_with_note(best_subjects)}"
+            f"🔥 <b>Самый высокий балл {max_wa:.2f}:</b>\n{_format_extremes_with_note(best_subjects)}"
         )
 
         if max_wa != min_wa:
             blocks.append(
-                f"❄️ Самый низкий балл {min_wa:.2f} — {_format_extremes_with_note(worst_subjects)}"
+                f"❄️ <b>Самый низкий балл {min_wa:.2f}:</b>\n{_format_extremes_with_note(worst_subjects)}"
             )
 
         # Находим рекорды по количеству оценок
@@ -271,17 +271,17 @@ def get_personal_final_info(rows: list[Row]) -> str:
         ]
 
         blocks.append(
-            f"📈 Больше всего оценок {_format_subjects(most_marks_subjs)} ({max_qty} шт.)"
+            f"📈 <b>Больше всего оценок</b> {_format_subjects(most_marks_subjs)} ({max_qty} шт.)"
         )
         if max_qty != min_qty:
             blocks.append(
-                f"📉 Меньше всего — {_format_subjects(least_marks_subjs)} ({min_qty} шт.)"
+                f"📉 <b>Меньше всего</b> — {_format_subjects(least_marks_subjs)} ({min_qty} шт.)"
             )
 
     if borderline_subjects:
-        blocks.append(f"🎯 Спорный балл {_format_subjects(borderline_subjects)}")
+        blocks.append(f"🎯 <b>Спорный балл</b>:\n{', '.join(borderline_subjects)}")
 
     if empty_subjects:
-        blocks.append(f"📭 Пока нет оценок {_format_subjects(empty_subjects)}")
+        blocks.append(f"📭 <b>Пока нет оценок:</b>\n{', '.join(empty_subjects)}")
 
     return "\n\n".join(blocks)

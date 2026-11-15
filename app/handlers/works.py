@@ -27,7 +27,11 @@ router = Router()
 @router.message(Command("works"))
 @router.callback_query(F.data == "works_menu")
 async def cmd_marks_menu(event: Message | CallbackQuery):
-    text = "<b>Глобальное меню работ</b>\n\nВыбери, что ты хочешь узнать"
+    text = (
+        "<b>Работы</b>\n\n"
+        "Здесь можно посмотреть свои работы и работы класса.\n\n"
+        "Выбирай нужный раздел."
+    )
     if isinstance(event, Message):
         await event.answer(text, reply_markup=main_works_menu())
     else:
@@ -38,7 +42,11 @@ async def cmd_marks_menu(event: Message | CallbackQuery):
 @router.message(Command("my_works"))
 @router.callback_query(F.data == "personal_works_menu")
 async def cmd_personal_works_menu(event: Message | CallbackQuery):
-    text = "<b>Твои последние работы</b>\n\nВыбери, что ты хочешь узнать"
+    text = (
+        "<b>Твои работы</b>\n\n"
+        "Посмотри работы за сегодня или последнюю неделю, "
+        "а также последние контрольные и самостоятельные."
+    )
     if isinstance(event, Message):
         await event.answer(text, reply_markup=personal_works_menu())
     else:
@@ -107,7 +115,11 @@ async def cb_personal_controls(callback: CallbackQuery, db: Connection):
 @router.message(Command("class_works"))
 @router.callback_query(F.data == "class_works_menu")
 async def cmd_class_works_menu(event: Message | CallbackQuery):
-    text = "<b>Работы класса</b>\n\nВыбери, что ты хочешь узнать"
+    text = (
+        "<b>Работы класса</b>\n\n"
+        "Посмотри работы за сегодня или последние 3 дня, "
+        "а также последние контрольные и самостоятельные класса."
+    )
     if isinstance(event, Message):
         await event.answer(text, reply_markup=class_works_menu())
     else:

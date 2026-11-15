@@ -40,7 +40,7 @@ def personal_marks_menu():
     )
     builder.add(
         InlineKeyboardButton(
-            text="Четвертные оценки",
+            text="Средние и итоговые",
             callback_data="personal_final",
             style=ButtonStyle.PRIMARY,
         )
@@ -74,7 +74,7 @@ def class_marks_menu():
     )
     builder.add(
         InlineKeyboardButton(
-            text="Четвертные оценки",
+            text="Сравнение с классом",
             callback_data="class_final",
             style=ButtonStyle.PRIMARY,
         )
@@ -108,7 +108,7 @@ def personal_all_marks_kb(is_table: bool):
     )
     builder.add(
         InlineKeyboardButton(
-            text="Четвертные оценки",
+            text="Средние и итоговые",
             callback_data="personal_final",
             style=ButtonStyle.PRIMARY,
         )
@@ -179,7 +179,7 @@ def class_final_kb():
 
     builder.add(
         InlineKeyboardButton(
-            text="Мои четвертные оценки",
+            text="Мои средние",
             callback_data="personal_final",
             style=ButtonStyle.PRIMARY,
         )
