@@ -16,10 +16,10 @@ async def has_user_comments(db: Connection, tg_id: int):
 
 async def get_comments(db: Connection, tg_id: int | None = None) -> list[Row]:
     if tg_id is None:
-        query = "SELECT id, telegram_id AS tg_id, content, date FROM comments"
+        query = "SELECT id, telegram_id AS tg_id, content, date FROM comments ORDER BY date DESC"
         params = ()
     else:
-        query = "SELECT id, content, date FROM comments WHERE telegram_id = ?"
+        query = "SELECT id, content, date FROM comments WHERE telegram_id = ? ORDER BY date DESC"
         params = (tg_id,)
 
     async with db.execute(query, params) as cursor:

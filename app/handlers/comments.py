@@ -89,9 +89,10 @@ async def leave_comment_content(message: Message, state: FSMContext, db: Connect
         )
         return
 
-    if len(content) > 50:
+    # Стоит ли выносить число в env переменные, чтобы можно было изменять вне кода. Сейчас это хардкодинг
+    if len(content) > 300:
         await message.answer(
-            "Слишком длинное сообщение. Максимальная длина 50 символов\nЧтобы отменить отправку отзыва /cancel"
+            "Слишком длинное сообщение. Максимальная длина 300 символов\nЧтобы отменить отправку отзыва /cancel"
         )
         return
 
