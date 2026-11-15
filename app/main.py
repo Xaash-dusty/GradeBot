@@ -32,6 +32,7 @@ async def main():
 
     async with aiosqlite.connect(DB_DIR) as db:
         await db.execute("PRAGMA foreign_keys = ON")
+        await db.create_function("PY_LOWER", 1, lambda s: s.lower() if s else None)
         db.row_factory = aiosqlite.Row
 
         await init_db(db=db)
@@ -43,7 +44,7 @@ async def main():
         dp.message.middleware(AuthMiddleware())
         dp.callback_query.middleware(AuthMiddleware())
 
-        await notify_admin(bot=bot, text="Бот запущен")
+        await notify_admin(bot=bot, text="Бот запущен. Для запуска /start")
 
         await bot.delete_webhook(drop_pending_updates=True)
         await dp.start_polling(bot)

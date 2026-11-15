@@ -25,7 +25,8 @@ async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
     query = f"""
         SELECT 
             s.name AS subject, 
-            GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks
+            GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks,
+            SUM(m.value * wt.weight) * 1.0 / SUM(CASE WHEN m.value THEN wt.weight END) AS wa_score
         FROM subjects AS s
             LEFT JOIN lessons AS l ON l.subject_id = s.subject_id
             LEFT JOIN works AS w ON w.lesson_id = l.lesson_id
@@ -57,10 +58,10 @@ async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> li
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-        WHERE ua.telegram_id = ? AND subject = ?
-        ORDER BY date
+        WHERE ua.telegram_id = ? AND PY_LOWER(subject) = ?
+        ORDER BY date DESC
         """
-    async with db.execute(query, (tg_id, subject)) as cursor:
+    async with db.execute(query, (tg_id, subject.lower())) as cursor:
         rows = await cursor.fetchall()
 
     return rows
@@ -152,7 +153,7 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
                 WHEN 0 THEN p.name
                 ELSE 'Аноним'
             END AS name,
-            GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks,
+            GROUP_CONCAT(m.value, ', ' ORDER BY l.date, m.mark_id) AS marks,
             SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
         FROM marks AS m
             INNER JOIN persons AS p ON p.person_id = m.person_id
@@ -163,13 +164,13 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
             INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
             INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
             LEFT JOIN anon_order AS ao ON ao.person_id = p.person_id
-        WHERE s.name = ?
+        WHERE PY_LOWER(s.name) = ?
         GROUP BY p.person_id
         ORDER BY 
             CASE WHEN uan.is_anon = 0 THEN 0 ELSE 1 END,
             CASE WHEN uan.is_anon = 0 THEN p.person_id ELSE ro END
         """
-    async with db.execute(query, (subject,)) as cursor:
+    async with db.execute(query, (subject.lower(),)) as cursor:
         rows = await cursor.fetchall()
 
     return rows
@@ -195,8 +196,8 @@ async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
     SELECT subject, AVG(avg_mark) AS class_avg, MAX(CASE WHEN tg_id = ? THEN avg_mark END) AS my_avg
     FROM students_avgs
     GROUP BY subject_id
-    {f"HAVING s.subject_id NOT IN ({placeholders})" if placeholders else ""}
-    ORDER BY subject        
+    {f"HAVING subject_id NOT IN ({placeholders})" if placeholders else ""}
+    ORDER BY subject
     """
 
     async with db.execute(query, (tg_id, *excluded_ids)) as cursor:

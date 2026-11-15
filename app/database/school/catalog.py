@@ -40,7 +40,7 @@ async def get_persons(db: Connection) -> list[Row]:
 
 async def subject_exists(db: Connection, subject: str) -> bool:
     async with db.execute(
-        "SELECT 1 FROM subjects AS s WHERE s.name = ? LIMIT 1", (subject,)
+        "SELECT 1 FROM subjects AS s WHERE PY_LOWER(s.name) = ? LIMIT 1", (subject.lower(),)
     ) as cursor:
         row = await cursor.fetchone()
 
