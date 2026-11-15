@@ -1,5 +1,4 @@
 import logging
-import math
 
 from aiogram import F, Router
 from aiogram.filters import Command
@@ -8,7 +7,7 @@ from aiosqlite import Connection, Row
 
 from app.database.school.marks import get_class_final, get_user_final
 from app.keyboards.marks import class_final_kb, personal_final_kb
-from app.texts.marks import get_count_marks, get_total_marks
+from app.texts.marks import get_personal_final_info
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -27,29 +26,13 @@ async def cmd_personal_final(event: Message | CallbackQuery, db: Connection):
         )
         return
 
-    blocks: list[str] = ["<b>Твои четвертные оценки</b>"]
-    totals: list[int | None] = [
-        math.floor(float(r["wa_score"]) + 0.5) if r["wa_score"] is not None else None
-        for r in rows
-    ]
-    clean_totals: list[int] = list(filter(lambda x: x is not None, totals))
+    text: str = get_personal_final_info(rows)
 
-    total_marks = f"<pre>{'\n'.join(get_total_marks(rows, totals))}</pre>"
-    blocks.append(total_marks)
-
-    if clean_totals:
-        absolute_score = f"Итоговый средний балл <b>{sum(clean_totals) / len(clean_totals):.2f}</b>"
-        blocks.append(absolute_score)
-
-    count_marks = f"{'\n'.join(get_count_marks(clean_totals))}"
-    blocks.append(f"Кол-во оценок:\n{count_marks}")
     if isinstance(event, Message):
-        await event.answer("\n\n".join(blocks), reply_markup=personal_final_kb())
+        await event.answer(text, reply_markup=personal_final_kb())
     else:
         await event.answer()
-        await event.message.edit_text(
-            "\n\n".join(blocks), reply_markup=personal_final_kb()
-        )
+        await event.message.edit_text(text, reply_markup=personal_final_kb())
 
 
 @router.message(Command("class_final"))

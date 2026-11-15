@@ -14,6 +14,7 @@ from app.keyboards.marks import (
     personal_all_marks_kb,
     personal_marks_menu,
 )
+from app.texts.marks import get_personal_marks_info
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -22,7 +23,7 @@ logger = logging.getLogger(__name__)
 @router.message(Command("marks"))
 @router.callback_query(F.data == "marks_menu")
 async def cmd_marks_menu(event: Message | CallbackQuery):
-    text = "<b>Глобальное меню оценок</b>\n\nВыбери, что ты хочешь узнать"
+    text = "<b>Оценки</b>\n\nВыбери, что ты хочешь узнать"
     if isinstance(event, Message):
         await event.answer(text, reply_markup=main_marks_menu())
     else:
@@ -33,7 +34,7 @@ async def cmd_marks_menu(event: Message | CallbackQuery):
 @router.message(Command("my_marks"))
 @router.callback_query(F.data.startswith("personal_marks_menu"))
 async def cmd_personal_marks_menu(event: Message | CallbackQuery):
-    text = "<b>Меню твоих оценок</b>\n\nВыбери, что ты хочешь узнать"
+    text = "<b>Твои оценки</b>\n\nВыбери, что ты хочешь узнать"
     if isinstance(event, Message):
         await event.answer(text, reply_markup=personal_marks_menu())
     else:
@@ -57,17 +58,12 @@ async def cmd_personal_marks(callback: CallbackQuery, db: Connection):
         )
         return
 
-    blocks: list[str] = ["<b>Твои оценки</b>"]
-    for r in rows:
-        total = math.floor(float(r["wa_score"]) + 0.5)
-        blocks.append(
-            f"<b>{r['subject']} — {r['wa_score']:.2f} (ср.взвеш) — {total}</b>\n<i>Оценки: {r['marks']}</i>"
-        )
+    text: str = get_personal_marks_info(rows)
 
-    await callback.message.edit_text(
-        "\n\n".join(blocks), reply_markup=personal_all_marks_kb(is_table=False)
-    )
     await callback.answer()
+    await callback.message.edit_text(
+        text, reply_markup=personal_all_marks_kb(is_table=False)
+    )
 
 
 @router.callback_query(F.data == "personal_marks_table")
@@ -82,42 +78,17 @@ async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
         )
         return
 
-    subject_len: int = max(len(row["subject"].split(" ")[0]) for row in rows)
-    marks_len: int = max(*(len(row["marks"]) for row in rows), 6)
-    # Максимальная ширина таблицы - 55, предмета - 14, оценок - 29
-    # В таком случае вычтя разделители получится минимум 6 символов на средние балл и итог
-
-    if marks_len >= 28:
-        # 6 символов
-        lines: list[str] = [
-            f"{'Предмет':<{subject_len}} | {'Оценки':<{marks_len}} | Итог"
-        ]
-        tail_template = "{wa_score:.2f}={total}"
-    elif marks_len >= 25:
-        # 4+3+1 = 8 символов
-        lines: list[str] = [
-            f"{'Предмет':<{subject_len}} | {'Оценки':<{marks_len}} | Балл | 💯"
-        ]
-        tail_template = "{wa_score:.2f} | {total}"
-    else:
-        # 4+3+4 = 11 символов
-        lines: list[str] = [
-            f"{'Предмет':<{subject_len}} | {'Оценки':<{marks_len}} | Балл | Итог"
-        ]
-        tail_template = "{wa_score:.2f} | {total:<4}"
+    subject_len: int = max(len(r["subject"].split(" ")[0]) for r in rows)
+    lines: list[str] = [f"{'Предмет':^{subject_len}} | Оценки"]
 
     for r in rows:
-        sub: str = r["subject"].split(" ")[0]
-        wa_score = float(r["wa_score"])
-        total: int = math.floor(wa_score + 0.5)
-
-        tail: str = tail_template.format(wa_score=wa_score, total=total)
-
-        lines.append(f"{sub:<{subject_len}} | {r['marks']:<{marks_len}} | {tail}")
+        sub: str = r["subject"].split()[0]
+        marks: str = r["marks"]
+        lines.append(f"{sub:<{subject_len}} | {marks or 'Нет оценок'}")
 
     await callback.answer()
     await callback.message.edit_text(
-        f"<b>Твои оценки</b>\n\n<pre>{'\n'.join(lines)}</pre>",
+        f"📚 <b>Все твои оценки (таблица)</b>\n\n<pre>{'\n'.join(lines)}</pre>",
         reply_markup=personal_all_marks_kb(is_table=True),
     )
 

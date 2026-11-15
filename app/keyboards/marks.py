@@ -101,7 +101,7 @@ def personal_all_marks_kb(is_table: bool):
 
     builder.add(
         InlineKeyboardButton(
-            text=f"Получить в {'обычном виде' if is_table else 'виде таблицы'}",
+            text=f"Получить {'в обычном виде' if is_table else 'таблицей'}",
             callback_data=f"personal_marks{'_table' if not is_table else ""}",
             style=ButtonStyle.SUCCESS,
         )
