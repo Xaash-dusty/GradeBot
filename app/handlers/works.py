@@ -57,7 +57,6 @@ async def cmd_personal_works_menu(event: Message | CallbackQuery):
 @router.message(Command("today"))
 @router.callback_query(F.data.startswith("personal_works:"))
 async def cb_personal_works(event: Message | CallbackQuery, db: Connection):
-    # TODO Если выбраны работы за неделю то красиво группировать и озаглавливать группы для каждой даты
     period = int(event.data.split(":")[1]) if isinstance(event, CallbackQuery) else 1
     rows: list[Row] = await get_user_period_works(
         db=db, tg_id=event.from_user.id, period=period
@@ -129,7 +128,6 @@ async def cmd_class_works_menu(event: Message | CallbackQuery):
 
 @router.callback_query(F.data.startswith("class_works:"))
 async def cb_class_works(callback: CallbackQuery, db: Connection):
-    # TODO Если выбраны работы за 3 дня то красиво группировать и озаглавливать группы для каждой даты
     period = int(callback.data.split(":")[1])
     rows: list[Row] = await get_class_period_works(db=db, period=period)
 

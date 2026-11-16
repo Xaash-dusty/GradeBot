@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from app.utils.text_interface import format_timedelta
+from app.utils.formatters import format_timedelta
 
 
 def get_role_info(role: str) -> str | None:

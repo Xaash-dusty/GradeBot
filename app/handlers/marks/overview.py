@@ -87,12 +87,12 @@ async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
         return
 
     subject_len: int = max(len(r["subject"].split(" ")[0]) for r in rows)
-    lines: list[str] = [f"{'Предмет':<{subject_len}} | Оценки"]
+    lines: list[str] = [f" № | {'Предмет':<{subject_len}} | Оценки"]
 
-    for r in rows:
+    for n, r in enumerate(rows, start=1):
         sub: str = r["subject"].split()[0]
         marks: str = r["marks"]
-        lines.append(f"{sub:<{subject_len}} | {marks or 'Нет оценок'}")
+        lines.append(f"{n:2} | {sub:<{subject_len}} | {marks or 'Нет оценок'}")
 
     await callback.answer()
     await callback.message.edit_text(

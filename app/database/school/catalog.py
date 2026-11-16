@@ -31,20 +31,20 @@ async def get_subjects(db: Connection) -> list[Row]:
     return rows
 
 
+async def get_canonical_subject_name(db: Connection, subject: str) -> str | None:
+    """Возвращает эталонное название предмета из БД в правильном регистре или None."""
+    query = "SELECT name FROM subjects WHERE PY_LOWER(name) = ? LIMIT 1"
+    async with db.execute(query, (subject.strip().lower(),)) as cursor:
+        row = await cursor.fetchone()
+
+    return row["name"] if row else None
+
+
 async def get_persons(db: Connection) -> list[Row]:
     async with db.execute("SELECT name, person_id FROM persons") as cursor:
         rows = await cursor.fetchall()
 
     return rows
-
-
-async def subject_exists(db: Connection, subject: str) -> bool:
-    async with db.execute(
-        "SELECT 1 FROM subjects AS s WHERE PY_LOWER(s.name) = ? LIMIT 1", (subject.lower(),)
-    ) as cursor:
-        row = await cursor.fetchone()
-
-    return row is not None
 
 
 async def person_exists(db: Connection, person_id: int) -> bool:

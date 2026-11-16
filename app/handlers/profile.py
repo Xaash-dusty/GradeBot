@@ -9,7 +9,7 @@ from app.database.users.accounts import anonymize_account, deanonymize_account
 from app.keyboards.common import confirm_kb, profile_kb
 from app.middlewares.user_profile import GetUserDataMiddleware
 from app.texts.profile import get_profile_text
-from app.utils.text_interface import format_timedelta
+from app.utils.formatters import format_timedelta
 
 router = Router()
 router.message.middleware(GetUserDataMiddleware())

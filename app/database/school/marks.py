@@ -50,21 +50,24 @@ async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
 
 async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> list[Row]:
     query = """
-        SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
-            wt.title AS type, l.title AS title, l.date AS date
+        SELECT 
+            s.name AS subject, 
+            m.value AS mark, 
+            wt.weight AS weight,
+            wt.title AS type, 
+            l.title AS title, 
+            l.date AS date
         FROM marks AS m
             INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
             INNER JOIN works AS w ON w.work_id = m.work_id
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-        WHERE ua.telegram_id = ? AND PY_LOWER(subject) = ?
-        ORDER BY date DESC
-        """
+        WHERE ua.telegram_id = ? AND PY_LOWER(s.name) = ?
+        ORDER BY l.date DESC, m.mark_id DESC
+    """
     async with db.execute(query, (tg_id, subject.lower())) as cursor:
-        rows = await cursor.fetchall()
-
-    return rows
+        return await cursor.fetchall()
 
 
 async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
@@ -139,22 +142,16 @@ async def get_class_marks(db: Connection) -> list[Row]:
 
 async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
     query = """
-        WITH anon_order AS (
-            SELECT
-                p.person_id,
-                RANDOM() AS ro
-            FROM persons AS p
-                INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
-                INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
-            WHERE uan.is_anon = 1
-        )
         SELECT
             CASE uan.is_anon
                 WHEN 0 THEN p.name
                 ELSE 'Аноним'
             END AS name,
-            GROUP_CONCAT(m.value, ', ' ORDER BY l.date, m.mark_id) AS marks,
-            SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
+            uan.is_anon AS is_anon,
+            GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks,
+            SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score,
+            SUM(m.value * wt.weight) AS weighted_sum,
+            SUM(wt.weight) AS total_weight
         FROM marks AS m
             INNER JOIN persons AS p ON p.person_id = m.person_id
             INNER JOIN works AS w ON w.work_id = m.work_id
@@ -163,17 +160,15 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
             INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
-            LEFT JOIN anon_order AS ao ON ao.person_id = p.person_id
         WHERE PY_LOWER(s.name) = ?
         GROUP BY p.person_id
         ORDER BY 
-            CASE WHEN uan.is_anon = 0 THEN 0 ELSE 1 END,
-            CASE WHEN uan.is_anon = 0 THEN p.person_id ELSE ro END
-        """
+            uan.is_anon ASC,
+            CASE WHEN uan.is_anon = 0 THEN p.name END ASC,
+            CASE WHEN uan.is_anon = 1 THEN RANDOM() END
+    """
     async with db.execute(query, (subject.lower(),)) as cursor:
-        rows = await cursor.fetchall()
-
-    return rows
+        return await cursor.fetchall()
 
 
 async def get_class_final(db: Connection, tg_id: int) -> list[Row]:

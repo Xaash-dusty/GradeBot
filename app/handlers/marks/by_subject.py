@@ -1,12 +1,13 @@
-from datetime import datetime
-
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
 from aiosqlite import Connection, Row
 
-from app.database.school.catalog import get_subjects, subject_exists
+from app.database.school.catalog import (
+    get_canonical_subject_name,
+    get_subjects,
+)
 from app.database.school.marks import get_class_subject_marks, get_user_subject_marks
 from app.keyboards.marks import (
     class_marks_menu,
@@ -18,6 +19,7 @@ from app.keyboards.subjects import (
     subjects_reply_kb,
 )
 from app.states.marks import ClassSubjectState, PersonalSubjectState
+from app.texts.subjects import format_class_subject_info, format_personal_subject_info
 
 router = Router()
 
@@ -83,6 +85,15 @@ async def cmd_cancel(message: Message, state: FSMContext):
         )
 
 
+def _extract_raw_subject(event: Message | CallbackQuery) -> str:
+    """Извлекает введенное название предмета из сообщения или callback-данных."""
+    if isinstance(event, Message):
+        return (event.text or "").strip()
+    if event.data and ":" in event.data:
+        return event.data.split(":")[1].strip()
+    return ""
+
+
 @router.message(
     PersonalSubjectState.waiting_for_subject, F.text, ~F.text.startswith("/")
 )
@@ -92,14 +103,17 @@ async def on_personal_subject(
     state: FSMContext,
     db: Connection,
 ):
-    subject: str = (
-        event.text if isinstance(event, Message) else event.data.split(":")[1]
-    ).capitalize()
+    raw_subject: str = _extract_raw_subject(event)
+    subject: str | None = await get_canonical_subject_name(db=db, subject=raw_subject)
 
-    if not await subject_exists(db=db, subject=subject):
-        await event.answer(
+    if not subject:
+        msg_text = (
             "Не нашёл такой предмет. Проверь название или выбери предмет кнопкой ниже."
         )
+        if isinstance(event, Message):
+            await event.answer(msg_text)
+        else:
+            await event.answer(msg_text, show_alert=True)
         return
 
     rows: list[Row] = await get_user_subject_marks(
@@ -108,55 +122,16 @@ async def on_personal_subject(
         subject=subject,
     )
 
-    if not rows:
-        text = f"<b>Твои оценки. {subject}</b>\n\nПока нет оценок по этому предмету."
-
-        if isinstance(event, Message):
-            await event.answer("Выбор завершён.", reply_markup=ReplyKeyboardRemove())
-            await event.answer(text, reply_markup=personal_subject_kb(subject))
-        else:
-            await event.answer()
-            await event.message.answer(text, reply_markup=personal_subject_kb(subject))
-
-        await state.clear()
-        return
-
-    marks: list[int] = [int(row["mark"]) for row in rows]
-    weights: list[float] = [float(row["weight"]) for row in rows]
-
-    average: float = sum(marks) / len(marks)
-    weight_sum: float = sum(weights)
-
-    weighted_average: float = (
-        sum(mark * weight for mark, weight in zip(marks, weights)) / weight_sum
-    )
-
-    blocks: list[str] = [
-        f"📚 <b>Твои оценки. {subject}</b>",
-        (
-            f"Всего оценок: <b>{len(marks)}</b>\n"
-            f"Средний балл: <code>{average:.2f}</code>\n"
-            f"С учётом веса: <code>{weighted_average:.2f}</code>"
-        ),
-    ]
-
-    for r in rows:
-        date: str = datetime.fromisoformat(r["date"]).strftime("%d.%m")
-        weight = float(r["weight"])
-
-        blocks.append(
-            f"<b>{r['mark']}</b> — 🗓 {date} — вес ×{weight:g}\n"
-            f"└ {r['type']} · {r['title']}"
-        )
-
-    text = "\n\n".join(blocks)
+    text: str = format_personal_subject_info(subject=subject, rows=rows)
+    keyboard = personal_subject_kb(subject)
 
     if isinstance(event, Message):
         await event.answer("Выбор завершён.", reply_markup=ReplyKeyboardRemove())
-        await event.answer(text, reply_markup=personal_subject_kb(subject))
+        await event.answer(text, reply_markup=keyboard)
     else:
         await event.answer()
-        await event.message.answer(text, reply_markup=personal_subject_kb(subject))
+        if event.message:
+            await event.message.answer(text, reply_markup=keyboard)
 
     await state.clear()
 
@@ -168,64 +143,31 @@ async def on_class_subject(
     state: FSMContext,
     db: Connection,
 ):
-    subject: str = (
-        event.text if isinstance(event, Message) else event.data.split(":")[1]
-    ).capitalize()
+    raw_subject: str = _extract_raw_subject(event)
+    subject: str | None = await get_canonical_subject_name(db=db, subject=raw_subject)
 
-    if not await subject_exists(db=db, subject=subject):
-        await event.answer(
+    if not subject:
+        msg_text = (
             "Не нашёл такой предмет. Проверь название или выбери предмет кнопкой ниже."
         )
+        if isinstance(event, Message):
+            await event.answer(msg_text)
+        else:
+            await event.answer(msg_text, show_alert=True)
         return
 
     rows: list[Row] = await get_class_subject_marks(db=db, subject=subject)
 
-    if not rows:
-        text = f"<b>Оценки класса. {subject}</b>\n\nПока нет оценок по этому предмету."
-
-        if isinstance(event, Message):
-            await event.answer("Выбор завершён.", reply_markup=ReplyKeyboardRemove())
-            await event.answer(text, reply_markup=class_subject_kb(subject))
-        else:
-            await event.answer()
-            await event.message.answer(text, reply_markup=class_subject_kb(subject))
-
-        await state.clear()
-        return
-
-    blocks: list[str] = [
-        f"📚 <b>Оценки класса. {subject}</b>",
-        (
-            f"Учеников с оценками: <b>{len(rows)}</b>\n"
-            "Средний балл указан с учётом веса работ."
-        ),
-    ]
-
-    for r in rows:
-        blocks.append(
-            f"<b>{r['name']}</b> — <code>{r['wa_score']:.2f}</code>\n"
-            f"Оценки: {r['marks']}"
-        )
-
-    best_student: Row = max(rows, key=lambda x: x["wa_score"])
-    worst_student: Row = min(rows, key=lambda x: x["wa_score"])
-
-    if len(rows) != 1 and best_student["wa_score"] != worst_student["wa_score"]:
-        blocks.append(
-            f"✔ Лучшим учеником является {best_student['name']} с баллом {best_student['wa_score']}. Поздравляем ✨!\n"
-            f"❌ А худшим — {worst_student['name']} с баллом {worst_student['wa_score']}. Оскорбляем 🤢!"
-        )
-
-    blocks.append("<i>Показаны ученики, чьи аккаунты подключены к боту.</i>")
-
-    text: str = "\n\n".join(blocks)
+    text: str = format_class_subject_info(subject=subject, rows=rows)
+    keyboard = class_subject_kb(subject)
 
     if isinstance(event, Message):
         await event.answer("Выбор завершён.", reply_markup=ReplyKeyboardRemove())
-        await event.answer(text, reply_markup=class_subject_kb(subject))
+        await event.answer(text, reply_markup=keyboard)
     else:
         await event.answer()
-        await event.message.answer(text, reply_markup=class_subject_kb(subject))
+        if event.message:
+            await event.message.answer(text, reply_markup=keyboard)
 
     await state.clear()
 
