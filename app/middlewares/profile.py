@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from aiogram import BaseMiddleware
-from aiogram.types import TelegramObject, User
+from aiogram.types import CallbackQuery, Message, TelegramObject, User
 from aiosqlite import Connection, Row
 
 from app.database.exceptions import UserDataNotFound
@@ -13,7 +13,7 @@ from app.database.users.accounts import get_user_data
 logger = logging.getLogger(__name__)
 
 
-class GetUserDataMiddleware(BaseMiddleware):
+class GetProfileDataMiddleware(BaseMiddleware):
     async def __call__(
         self,
         handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
@@ -27,14 +27,18 @@ class GetUserDataMiddleware(BaseMiddleware):
         db: Connection = data.get("db")
 
         try:
-            user_data: Row = await get_user_data(
-                db=db, tg_id=user.id
-            )
+            user_data: Row = await get_user_data(db=db, tg_id=user.id)
         except UserDataNotFound:
-            await event.answer(
+            text = (
                 "Произошла какая-то ошибка. Не удалось получить данные о твоем аккаунте\n"
                 "Связаться со мной @Xaash_dusty"
             )
+
+            if isinstance(event, Message):
+                await event.answer(text)
+            elif isinstance(event, CallbackQuery):
+                await event.answer(text, show_alert=True)
+
             logger.error(
                 "Не удалось получить информацию об аккаунте\n"
                 f"ID: {user.id} | User: {user.username} | Name: {user.first_name}"

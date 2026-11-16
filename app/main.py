@@ -19,8 +19,10 @@ if BOT_TOKEN is None:
 
 from app.database.initialization import init_db
 from app.handlers import router
+from app.middlewares.account import AccountParametersMiddleware
 from app.middlewares.auth import AuthMiddleware
-from app.middlewares.user_session import UserSessionOuterMiddleware
+from app.middlewares.msg_logging import MessageLoggingMiddleware
+from app.middlewares.user import UserCheckMiddleware
 from app.services.school_sync import periodic_update
 
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
@@ -38,8 +40,14 @@ async def main():
         await init_db(db=db)
         asyncio.create_task(periodic_update(db=db, interval=120))
 
-        dp.message.outer_middleware(UserSessionOuterMiddleware(db))
-        dp.callback_query.outer_middleware(UserSessionOuterMiddleware(db))
+        dp.message.outer_middleware(UserCheckMiddleware(db))
+        dp.callback_query.outer_middleware(UserCheckMiddleware(db))
+
+        dp.message.outer_middleware(AccountParametersMiddleware())
+        dp.callback_query.outer_middleware(AccountParametersMiddleware())
+
+        dp.message.outer_middleware(MessageLoggingMiddleware())
+        dp.callback_query.outer_middleware(MessageLoggingMiddleware())
 
         dp.message.middleware(AuthMiddleware())
         dp.callback_query.middleware(AuthMiddleware())
