@@ -131,7 +131,7 @@ async def on_personal_subject(
     else:
         await event.answer()
         if event.message:
-            await event.message.answer(text, reply_markup=keyboard)
+            await event.message.edit_text(text, reply_markup=keyboard)
 
     await state.clear()
 
@@ -167,7 +167,7 @@ async def on_class_subject(
     else:
         await event.answer()
         if event.message:
-            await event.message.answer(text, reply_markup=keyboard)
+            await event.message.edit_text(text, reply_markup=keyboard)
 
     await state.clear()
 

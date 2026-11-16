@@ -38,7 +38,7 @@ def personal_subject_kb(subject: str):
     builder.add(
         InlineKeyboardButton(
             text="Меню моих оценок",
-            callback_data="personal_marks_menu:new_msg",
+            callback_data="personal_marks_menu",
             style=ButtonStyle.DANGER,
         )
     )
@@ -66,7 +66,7 @@ def class_subject_kb(subject: str):
     )
     builder.add(
         InlineKeyboardButton(
-            text="Меню оценок класса", callback_data="class_marks_menu:new_msg", style=ButtonStyle.DANGER
+            text="Меню оценок класса", callback_data="class_marks_menu", style=ButtonStyle.DANGER
         )
     )
 

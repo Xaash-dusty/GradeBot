@@ -48,10 +48,10 @@ async def cmd_personal_marks_menu(event: Message | CallbackQuery):
     else:
         await event.answer()
         data: list[str] = event.data.split(":")
-        if len(data) > 1 and data[1] == "new_msg":
-            await event.message.answer(text, reply_markup=personal_marks_menu())
-        else:
+        if len(data) > 1 and data[1] == "edit":
             await event.message.edit_text(text, reply_markup=personal_marks_menu())
+        else:
+            await event.message.answer(text, reply_markup=personal_marks_menu())
 
 
 @router.callback_query(F.data == "personal_marks")
@@ -114,10 +114,10 @@ async def cmd_class_marks_menu(event: Message | CallbackQuery):
     else:
         await event.answer()
         data: list[str] = event.data.split(":")
-        if len(data) > 1 and data[1] == "new_msg":
-            await event.message.answer(text, reply_markup=class_marks_menu())
-        else:
+        if len(data) > 1 and data[1] == "edit":
             await event.message.edit_text(text, reply_markup=class_marks_menu())
+        else:
+            await event.message.answer(text, reply_markup=class_marks_menu())
 
 
 @router.callback_query(F.data == "class_marks")

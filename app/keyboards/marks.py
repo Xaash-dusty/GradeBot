@@ -9,14 +9,14 @@ def main_marks_menu():
     builder.add(
         InlineKeyboardButton(
             text="Мои оценки",
-            callback_data="personal_marks_menu",
+            callback_data="personal_marks_menu:edit",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
             text="Оценки класса",
-            callback_data="class_marks_menu",
+            callback_data="class_marks_menu:edit",
             style=ButtonStyle.PRIMARY,
         )
     )

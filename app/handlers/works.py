@@ -74,7 +74,7 @@ async def cb_personal_works(event: Message | CallbackQuery, db: Connection):
     for r in rows:
         date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
         blocks.append(
-            f"📊 <b>{r['subject'].title()} | Оценка: {r['mark']}</b> (вес: {r['weight']}) | 🗓 {date}\n"
+            f"📊 <b>{r['subject']} | Оценка: {r['mark']}</b> (вес: {r['weight']}) | 🗓 {date}\n"
             f"└ <i>Тип:</i> {r['type']}\n"
             f"└ <i>Тема:</i> {r['title']}"
         )
@@ -101,7 +101,7 @@ async def cb_personal_controls(callback: CallbackQuery, db: Connection):
     for r in rows:
         date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
         blocks.append(
-            f"📊 <b>{r['subject'].title()} | Оценка: {r['mark']}</b> (вес: {r['weight']}) | 🗓 {date}\n"
+            f"📊 <b>{r['subject']} | Оценка: {r['mark']}</b> (вес: {r['weight']}) | 🗓 {date}\n"
             f"└ <i>Тип:</i> {r['type']}\n"
             f"└ <i>Тема:</i> {r['title']}"
         )
