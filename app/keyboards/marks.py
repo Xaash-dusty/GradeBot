@@ -102,7 +102,7 @@ def personal_all_marks_kb(is_table: bool):
     builder.add(
         InlineKeyboardButton(
             text=f"Получить {'в обычном виде' if is_table else 'таблицей'}",
-            callback_data=f"personal_marks{'_table' if not is_table else ""}",
+            callback_data=f"personal_marks{'' if is_table else '_table'}",
             style=ButtonStyle.SUCCESS,
         )
     )
@@ -125,12 +125,19 @@ def personal_all_marks_kb(is_table: bool):
     return builder.as_markup()
 
 
-def personal_final_kb():
+def personal_final_kb(is_table: bool):
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="К оценкам", callback_data="personal_marks", style=ButtonStyle.SUCCESS
+            text=f"Получить {'в обычном виде' if is_table else 'таблицей'}",
+            callback_data=f"personal_final{'' if is_table else '_table'}",
+            style=ButtonStyle.SUCCESS,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="К оценкам", callback_data="personal_marks", style=ButtonStyle.PRIMARY
         )
     )
     builder.add(

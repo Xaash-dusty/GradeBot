@@ -20,6 +20,13 @@ def _format_student_names(rows: list[Row]) -> str:
     return ", ".join(parts)
 
 
+def _calculate_score(
+    weighted_sum: float, total_weight: float, count_fours: int
+) -> float:
+    """Высчитывает балл при получении конкретного количества четверок"""
+    return round((weighted_sum + 4 * count_fours) / (total_weight + count_fours), 2)
+
+
 def _calculate_improvement_hint(
     weighted_sum: float, total_weight: float, current_wa: float
 ) -> str:
@@ -29,18 +36,17 @@ def _calculate_improvement_hint(
         # Сколько четверок (весом 1) можно получить, чтобы wa остался >= 4.5
         # (weighted_sum + 4 * n) / (total_weight + n) >= 4.5  =>  n <= (weighted_sum - 4.5 * total_weight) / 0.5 (знаменатель > 0)
         safe_fours: int = math.floor((weighted_sum - 4.5 * total_weight) / 0.5)
-        safe_score: float = round(
-            (weighted_sum + 4 * safe_fours) / (total_weight + safe_fours), 2
-        )
         if safe_fours > 0:
-            word_form: str = pluralize(
-                number=safe_fours, one="четверка", two="четверки", many="четверок"
+            safe_score: float = _calculate_score(weighted_sum, total_weight, safe_fours)
+            count_fives: str = pluralize(
+                number=safe_fours, one="четверку", two="четверки", many="четверок"
             )
             return (
-                f"🛡 <b>Подстраховка:</b> можно получить <b>{word_form}</b> "
-                f"с весом ×1 без потери итоговой «5», и балл тогда станет <i>{safe_score}</i>"
+                f"🛡 Даже если ты получишь <b>{count_fives}</b>, твой балл "
+                f"останется в пределах пятерки (<i>{safe_score}</i>)"
             )
-        return f"⚠️ <b>На грани:</b> следующая четвёрка опустит балл ниже 4.50, и он станет <i>{safe_score}</i>"
+        fallen_score: float = _calculate_score(weighted_sum, total_weight, 1)
+        return f"⚠️ Если ты получишь еще 1 четверку, твой балл опустится до <i>{fallen_score}</i>"
 
     # Определяем ближайшую цель (3.50 для четвёрки, 4.50 для пятёрки, 2.50 для тройки)
     if current_wa < 2.5:
@@ -64,27 +70,33 @@ def _calculate_improvement_hint(
         return ""
 
     future_score1: float = round(
-        (weighted_sum + 5 * needed_weight) / (total_weight + needed_weight), 2
+        (weighted_sum + 5 * fives_w1) / (total_weight + fives_w1), 2
     )
 
     if fives_w1 == 1:
         return (
-            f"🎯 <b>До оценки «{target_grade}»:</b> нужна всего "
-            f"<b>1 пятёрка</b>, и балл станет <i>{future_score1}</i>"
+            f"🎯 Для получения «{target_grade}» в четверть, тебе нужно заработать"
+            f" всего <b>1 пятерку</b>, и тогда балл станет <i>{future_score1}</i>"
         )
 
-    word_form: str = pluralize(
-        number=fives_w1, one="пятерка", two="пятерки", many="пятерок"
+    count_fives: str = pluralize(
+        number=fives_w1, one="пятерку", two="пятерки", many="пятерок"
     )
     hint: str = (
-        f"🎯 <b>До оценки «{target_grade}»:</b> нужно <b>{word_form}</b>"
-        f" с весом ×1 (балл станет <i>{future_score1}</i>)"
+        f"🎯 Для получения «{target_grade}» в четверть, тебе нужно заработать"
+        f" <b>{count_fives}</b> чтобы достичь балла <i>{future_score1}</i>"
     )
     if fives_w2 < fives_w1:
         future_score2: float = round(
-            (weighted_sum + 10 * needed_weight) / (total_weight + needed_weight * 2), 2
+            (weighted_sum + 10 * fives_w2) / (total_weight + fives_w2 * 2), 2
         )
-        hint += f"\nИли <b>{fives_w2}</b> самостоятельных на «5» с весом ×2 (балл станет <i>{future_score2}</i>)"
+        count_works: str = pluralize(
+            number=fives_w2,
+            one="самостоятельной",
+            two="самостоятельных",
+            many="самостоятельных",
+        )
+        hint += f". Или получи пятерку на {count_works}, тогда твой балл станет <i>{future_score2}</i>"
 
     return hint + "."
 

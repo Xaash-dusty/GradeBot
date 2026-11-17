@@ -183,7 +183,7 @@ def get_personal_marks_info(rows: list[Row]) -> str:
         f"└ <code>{item['marks_str']}</code>"
         for idx, item in enumerate(active_subjects, start=1)
     ]
-    blocks.append("\n".join(subject_lines))
+    blocks.append("\n\n".join(subject_lines))
     blocks.append("——————————————————")
 
     # 2. Общая сводка по количеству
@@ -309,13 +309,13 @@ def _build_final_extremes(active_subjects: list[SubjectFinalStatistics]) -> list
     ]
 
     lines.append(
-        f"🔥 <b>Самый высокий балл {max_wa:.2f}:</b>\n"
+        f"📈 <b>Самый высокий балл {max_wa:.2f}:</b>\n"
         f"{_format_extremes_with_note(best_subjects)}"
     )
 
     if round(max_wa, 2) != round(min_wa, 2):
         lines.append(
-            f"❄️ <b>Самый низкий балл {min_wa:.2f}:</b>\n"
+            f"📉 <b>Самый низкий балл {min_wa:.2f}:</b>\n"
             f"{_format_extremes_with_note(worst_subjects)}"
         )
 
