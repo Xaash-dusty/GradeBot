@@ -22,6 +22,7 @@ from app.handlers import router
 from app.middlewares.account import AccountParametersMiddleware
 from app.middlewares.auth import AuthMiddleware
 from app.middlewares.msg_logging import MessageLoggingMiddleware
+from app.middlewares.smart_reply import SmartReplyMiddleware
 from app.middlewares.user import UserCheckMiddleware
 from app.services.school_sync import periodic_update
 
@@ -48,6 +49,9 @@ async def main():
 
         dp.message.outer_middleware(MessageLoggingMiddleware())
         dp.callback_query.outer_middleware(MessageLoggingMiddleware())
+
+        dp.message.middleware(SmartReplyMiddleware())
+        dp.callback_query.middleware(SmartReplyMiddleware())
 
         dp.message.middleware(AuthMiddleware())
         dp.callback_query.middleware(AuthMiddleware())

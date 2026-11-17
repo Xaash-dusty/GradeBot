@@ -18,6 +18,7 @@ from app.keyboards.subjects import (
     personal_subject_kb,
     subjects_reply_kb,
 )
+from app.middlewares.smart_reply import ReplyFunc
 from app.states.marks import ClassSubjectState, PersonalSubjectState
 from app.texts.subjects import format_class_subject_info, format_personal_subject_info
 
@@ -27,20 +28,16 @@ router = Router()
 @router.message(Command("my_subject"), StateFilter(None))
 @router.callback_query(F.data == "personal_subject", StateFilter(None))
 async def cmd_personal_subject(
-    event: Message | CallbackQuery, db: Connection, state: FSMContext
+    event: Message | CallbackQuery, reply: ReplyFunc, db: Connection, state: FSMContext
 ):
-    subjects = await get_subjects(db=db)
+    subjects: list[Row] = await get_subjects(db=db)
 
     text = (
         "<b>Твои оценки по предмету</b>\n\n"
         "Выбери предмет кнопкой ниже или напиши его название.\n\n"
         "/cancel — отменить выбор"
     )
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=subjects_reply_kb(subjects))
-    else:
-        await event.answer()
-        await event.message.answer(text, reply_markup=subjects_reply_kb(subjects))
+    await reply(text=text, markup=subjects_reply_kb(subjects), edit=False)
 
     await state.set_state(PersonalSubjectState.waiting_for_subject)
 
@@ -48,7 +45,7 @@ async def cmd_personal_subject(
 @router.message(Command("class_subject"), StateFilter(None))
 @router.callback_query(F.data == "class_subject", StateFilter(None))
 async def cmd_class_subject(
-    event: Message | CallbackQuery, db: Connection, state: FSMContext
+    event: Message | CallbackQuery, reply: ReplyFunc, db: Connection, state: FSMContext
 ):
     subjects = await get_subjects(db=db)
 
@@ -57,11 +54,7 @@ async def cmd_class_subject(
         "Выбери предмет кнопкой ниже или напиши его название.\n\n"
         "/cancel — отменить выбор"
     )
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=subjects_reply_kb(subjects))
-    else:
-        await event.answer()
-        await event.message.answer(text, reply_markup=subjects_reply_kb(subjects))
+    await reply(text=text, markup=subjects_reply_kb(subjects), edit=False)
 
     await state.set_state(ClassSubjectState.waiting_for_subject)
 

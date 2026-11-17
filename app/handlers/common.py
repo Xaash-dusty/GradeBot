@@ -3,13 +3,14 @@ from aiogram.filters import Command, StateFilter
 from aiogram.types import CallbackQuery, Message
 
 from app.keyboards.common import main_menu
+from app.middlewares.smart_reply import ReplyFunc
 
 router = Router()
 
 
 @router.message(Command("start", "home"), StateFilter(None))
 @router.callback_query(F.data == "home", StateFilter(None))
-async def cmd_start(event: Message | CallbackQuery):
+async def cmd_start(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Главное меню</b>\n\n"
         "Привет! Здесь ты можешь следить за своими оценками и работами, "
@@ -18,11 +19,7 @@ async def cmd_start(event: Message | CallbackQuery):
         "Список команд и справка — /help"
     )
 
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=main_menu())
-    else:
-        await event.message.edit_text(text, reply_markup=main_menu())
-        await event.answer()
+    await reply(text=text, markup=main_menu())
 
 
 @router.message(Command("help"), StateFilter(None))

@@ -17,6 +17,7 @@ from app.keyboards.control import (
     admin_panel,
     retry_change_role_kb,
 )
+from app.middlewares.smart_reply import ReplyFunc
 from app.states.admin import ReceivingPasswordState, SettingNewRoleState
 
 router = Router()
@@ -26,16 +27,8 @@ router.callback_query.filter(RoleFilter(allowed_roles=["admin"]))
 
 @router.message(Command("admin"), StateFilter(None))
 @router.callback_query(F.data == "admin_panel", StateFilter(None))
-async def cmd_admin(event: Message | CallbackQuery):
-    if isinstance(event, Message):
-        await event.answer(
-            "<b>Управление</b>\n\nВыбери действие ниже", reply_markup=admin_panel()
-        )
-    else:
-        await event.answer()
-        await event.message.edit_text(
-            "<b>Управление</b>\n\nВыбери действие ниже", reply_markup=admin_panel()
-        )
+async def cmd_admin(event: Message | CallbackQuery, reply: ReplyFunc):
+    await reply(text="<b>Управление</b>\n\nВыбери действие ниже", markup=admin_panel())
 
 
 @router.callback_query(F.data == "set_role", StateFilter(None))
@@ -58,12 +51,8 @@ async def cb_get_password(callback: CallbackQuery, state: FSMContext):
 
 @router.message(Command("stop"))
 @router.callback_query(F.data == "stop_bot")
-async def cb_stop_bot(event: CallbackQuery):
-    if isinstance(event, Message):
-        await event.answer("<b>Управление</b>\n\nБот остановлен")
-    else:
-        await event.answer()
-        await event.message.answer("<b>Управление</b>\n\nБот остановлен")
+async def cb_stop_bot(event: CallbackQuery | Message, reply: ReplyFunc):
+    await reply(text="<b>Управление</b>\n\nБот остановлен", edit=False)
     sys.exit(0)
 
 

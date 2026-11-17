@@ -8,6 +8,7 @@ from aiosqlite import Connection
 from app.database.users.accounts import anonymize_account, deanonymize_account
 from app.keyboards.common import confirm_kb, profile_kb
 from app.middlewares.profile import GetProfileDataMiddleware
+from app.middlewares.smart_reply import ReplyFunc
 from app.texts.profile import get_profile_text
 from app.utils.formatters import format_timedelta
 
@@ -20,6 +21,7 @@ router.callback_query.middleware(GetProfileDataMiddleware())
 @router.callback_query(F.data == "profile")
 async def cmd_profile(
     event: Message | CallbackQuery,
+    reply: ReplyFunc,
     name: str,
     role: str,
     is_anon: bool,
@@ -27,17 +29,16 @@ async def cmd_profile(
     remaining_time: timedelta | None,
 ):
     text: str = get_profile_text(remaining_time, is_anon, name, reg_date, role)
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=profile_kb(is_anon=is_anon))
-    else:
-        await event.message.edit_text(text, reply_markup=profile_kb(is_anon=is_anon))
-        await event.answer()
+    await reply(text=text, markup=profile_kb(is_anon))
 
 
 @router.message(Command("anon"))
 @router.callback_query(F.data == "anonymize")
 async def cb_anonymize_confirm(
-    event: Message | CallbackQuery, is_anon: bool, remaining_time: timedelta | None
+    event: Message | CallbackQuery,
+    reply: ReplyFunc,
+    is_anon: bool,
+    remaining_time: timedelta | None,
 ):
     if is_anon:
         await event.answer(
@@ -56,14 +57,10 @@ async def cb_anonymize_confirm(
             )
         return
 
-    text = "Ты уверен что хочешь включить анонимность? Другие пользователи не смогут увидеть твое имя"
-    kb = confirm_kb(on_yes="anonymize:confirm", on_no="anonymize:cancel")
-
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=kb)
-    else:
-        await event.answer()
-        await event.message.edit_text(text, reply_markup=kb)
+    await reply(
+        text="Ты уверен что хочешь включить анонимность? Другие пользователи не смогут увидеть твое имя",
+        markup=confirm_kb(on_yes="anonymize:confirm", on_no="anonymize:cancel"),
+    )
 
 
 @router.callback_query(F.data.startswith("anonymize:"))
@@ -108,6 +105,7 @@ async def cb_anonymize(
 @router.callback_query(F.data == "deanonymize")
 async def cb_deanonymize_confirm(
     event: Message | CallbackQuery,
+    reply: ReplyFunc,
     remaining_time: timedelta | None,
     is_anon: bool,
 ):
@@ -128,14 +126,10 @@ async def cb_deanonymize_confirm(
             )
         return
 
-    text = "Ты уверен что хочешь выключить анонимность? Другие пользователи смогут увидеть твое имя"
-    kb = confirm_kb(on_yes="deanonymize:confirm", on_no="deanonymize:cancel")
-
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=kb)
-    else:
-        await event.answer()
-        await event.message.edit_text(text, reply_markup=kb)
+    await reply(
+        text="Ты уверен что хочешь выключить анонимность? Другие пользователи смогут увидеть твое имя",
+        markup=confirm_kb(on_yes="deanonymize:confirm", on_no="deanonymize:cancel"),
+    )
 
 
 @router.callback_query(F.data.startswith("deanonymize:"))

@@ -20,6 +20,7 @@ from app.keyboards.control import (
     retry_ban_kb,
     retry_unban_kb,
 )
+from app.middlewares.smart_reply import ReplyFunc
 from app.states.comments import CommentDeleteState
 from app.states.moderation import BanUserState, UnbanUserState
 
@@ -30,16 +31,8 @@ router.callback_query.filter(RoleFilter(allowed_roles=["admin", "moder"]))
 
 @router.message(Command("moder"), StateFilter(None))
 @router.callback_query(F.data == "moder_panel", StateFilter(None))
-async def cmd_moder(event: Message | CallbackQuery):
-    if isinstance(event, Message):
-        await event.answer(
-            "<b>Управление</b>\n\nВыбери действие ниже", reply_markup=moder_panel()
-        )
-    else:
-        await event.answer()
-        await event.message.edit_text(
-            "<b>Управление</b>\n\nВыбери действие ниже", reply_markup=moder_panel()
-        )
+async def cmd_moder(event: Message | CallbackQuery, reply: ReplyFunc):
+    await reply(text="<b>Управление</b>\n\nВыбери действие ниже", markup=moder_panel())
 
 
 @router.callback_query(F.data == "comment_panel", StateFilter(None))

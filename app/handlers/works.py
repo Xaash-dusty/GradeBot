@@ -20,43 +20,38 @@ from app.keyboards.works import (
     personal_works_kb,
     personal_works_menu,
 )
+from app.middlewares.smart_reply import ReplyFunc
 
 router = Router()
 
 
 @router.message(Command("works"))
 @router.callback_query(F.data == "works_menu")
-async def cmd_marks_menu(event: Message | CallbackQuery):
+async def cmd_marks_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Работы</b>\n\n"
         "Здесь можно посмотреть свои работы и работы класса.\n\n"
         "Выбирай нужный раздел."
     )
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=main_works_menu())
-    else:
-        await event.answer()
-        await event.message.edit_text(text, reply_markup=main_works_menu())
+    await reply(text=text, markup=main_works_menu())
 
 
 @router.message(Command("my_works"))
 @router.callback_query(F.data == "personal_works_menu")
-async def cmd_personal_works_menu(event: Message | CallbackQuery):
+async def cmd_personal_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Твои работы</b>\n\n"
         "Посмотри работы за сегодня или последнюю неделю, "
         "а также последние контрольные и самостоятельные."
     )
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=personal_works_menu())
-    else:
-        await event.answer()
-        await event.message.edit_text(text, reply_markup=personal_works_menu())
+    await reply(text=text, markup=personal_works_menu())
 
 
 @router.message(Command("today"))
 @router.callback_query(F.data.startswith("personal_works:"))
-async def cb_personal_works(event: Message | CallbackQuery, db: Connection):
+async def cb_personal_works(
+    event: Message | CallbackQuery, reply: ReplyFunc, db: Connection
+):
     period = int(event.data.split(":")[1]) if isinstance(event, CallbackQuery) else 1
     rows: list[Row] = await get_user_period_works(
         db=db, tg_id=event.from_user.id, period=period
@@ -78,13 +73,8 @@ async def cb_personal_works(event: Message | CallbackQuery, db: Connection):
             f"└ <i>Тип:</i> {r['type']}\n"
             f"└ <i>Тема:</i> {r['title']}"
         )
-    if isinstance(event, Message):
-        await event.answer("\n\n".join(blocks), reply_markup=personal_works_kb(period))
-    else:
-        await event.answer()
-        await event.message.edit_text(
-            "\n\n".join(blocks), reply_markup=personal_works_kb(period)
-        )
+
+    await reply(text="\n\n".join(blocks), markup=personal_works_kb(period))
 
 
 @router.callback_query(F.data == "personal_controls")
@@ -113,17 +103,13 @@ async def cb_personal_controls(callback: CallbackQuery, db: Connection):
 
 @router.message(Command("class_works"))
 @router.callback_query(F.data == "class_works_menu")
-async def cmd_class_works_menu(event: Message | CallbackQuery):
+async def cmd_class_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Работы класса</b>\n\n"
         "Посмотри работы за сегодня или последние 3 дня, "
         "а также последние контрольные и самостоятельные класса."
     )
-    if isinstance(event, Message):
-        await event.answer(text, reply_markup=class_works_menu())
-    else:
-        await event.answer()
-        await event.message.edit_text(text, reply_markup=class_works_menu())
+    await reply(text=text, markup=class_works_menu())
 
 
 @router.callback_query(F.data.startswith("class_works:"))
@@ -154,7 +140,9 @@ async def cb_class_works(callback: CallbackQuery, db: Connection):
 
 @router.message(Command("controls"))
 @router.callback_query(F.data.startswith("class_controls"))
-async def cb_class_controls(event: Message | CallbackQuery, db: Connection):
+async def cb_class_controls(
+    event: Message | CallbackQuery, reply: ReplyFunc, db: Connection
+):
     rows: list[Row] = await get_class_controls(db=db)
 
     if not rows:
@@ -170,10 +158,5 @@ async def cb_class_controls(event: Message | CallbackQuery, db: Connection):
             f"✔Оценок: {r['c_marks']}  |  ✔Пятерок: {r['c_fives']}  |  ✔Четверок: {r['c_fours']}\n"
             f"✔Троек: {r['c_threes']}  |  ✔Двоек: {r['c_twos']}  |  ✔Единиц: {r['c_ones']}"
         )
-    if isinstance(event, Message):
-        await event.answer("\n\n".join(blocks), reply_markup=class_controls_kb())
-    else:
-        await event.message.edit_text(
-            "\n\n".join(blocks), reply_markup=class_controls_kb()
-        )
-        await event.answer()
+
+    await reply(text="\n\n".join(blocks), markup=class_controls_kb())

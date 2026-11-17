@@ -12,6 +12,7 @@ from app.database.users.comments import (
 )
 from app.keyboards.comment import comment_delete_kb, comment_menu
 from app.keyboards.common import back_kb
+from app.middlewares.smart_reply import ReplyFunc
 from app.states.comments import CommentDeleteState, LeaveCommentState
 
 router = Router()
@@ -19,16 +20,8 @@ router = Router()
 
 @router.message(Command("comment"), StateFilter(None))
 @router.callback_query(F.data == "comment_menu", StateFilter(None))
-async def cmd_comment_menu(event: Message | CallbackQuery):
-    if isinstance(event, Message):
-        await event.answer(
-            "<b>Отзывы</b>\n\nВыбери действие в меню ниже", reply_markup=comment_menu()
-        )
-    else:
-        await event.answer()
-        await event.message.edit_text(
-            "<b>Отзывы</b>\n\nВыбери действие в меню ниже", reply_markup=comment_menu()
-        )
+async def cmd_comment_menu(event: Message | CallbackQuery, reply: ReplyFunc):
+    await reply(text="<b>Отзывы</b>\n\nВыбери действие в меню ниже", markup=comment_menu())
 
 
 @router.callback_query(F.data == "my_comments")
