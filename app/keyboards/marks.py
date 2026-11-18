@@ -110,6 +110,13 @@ def personal_all_marks_kb(is_table: bool):
         InlineKeyboardButton(
             text="Средние и итоговые",
             callback_data="personal_final",
+            style=ButtonStyle.SUCCESS,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Оценки других учеников",
+            callback_data="class_marks",
             style=ButtonStyle.PRIMARY,
         )
     )
@@ -137,7 +144,9 @@ def personal_final_kb(is_table: bool):
     )
     builder.add(
         InlineKeyboardButton(
-            text="К оценкам", callback_data="personal_marks", style=ButtonStyle.PRIMARY
+            text="Посмотреть все оценки",
+            callback_data="personal_marks",
+            style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
@@ -159,17 +168,45 @@ def personal_final_kb(is_table: bool):
     return builder.as_markup()
 
 
-def class_all_marks_kb():
+def class_all_marks_kb(page: int, total_pages: int):
     builder = InlineKeyboardBuilder()
 
-    builder.add(
+    navigation: list[InlineKeyboardButton] = []
+    if page > 0:
+        navigation.append(
+            InlineKeyboardButton(
+                text="‹ Назад",
+                callback_data=f"class_marks:page:{page - 1}",
+                style=ButtonStyle.SUCCESS,
+            )
+        )
+    if page < total_pages - 1:
+        navigation.append(
+            InlineKeyboardButton(
+                text="Вперёд ›",
+                callback_data=f"class_marks:page:{page + 1}",
+                style=ButtonStyle.SUCCESS,
+            )
+        )
+
+    if navigation:
+        builder.row(*navigation)
+
+    builder.row(
+        InlineKeyboardButton(
+            text="Средние оценки класса",
+            callback_data="class_final",
+            style=ButtonStyle.SUCCESS,
+        )
+    )
+    builder.row(
         InlineKeyboardButton(
             text="Мои оценки",
             callback_data="personal_marks",
             style=ButtonStyle.PRIMARY,
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Меню оценок класса",
             callback_data="class_marks_menu",
@@ -177,7 +214,6 @@ def class_all_marks_kb():
         )
     )
 
-    builder.adjust(1)
     return builder.as_markup()
 
 
@@ -186,7 +222,14 @@ def class_final_kb():
 
     builder.add(
         InlineKeyboardButton(
-            text="Мои средние",
+            text="Оценки каждого ученика",
+            callback_data="class_marks",
+            style=ButtonStyle.SUCCESS,
+        )
+    )
+    builder.add(
+        InlineKeyboardButton(
+            text="Мои итоговые оценки",
             callback_data="personal_final",
             style=ButtonStyle.PRIMARY,
         )

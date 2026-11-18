@@ -1,20 +1,20 @@
 import logging
-import math
 
 from aiogram import F, Router
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, Message
+from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from aiosqlite import Connection, Row
 
-from app.database.school.marks import get_class_marks, get_user_marks
+from app.database.school.marks import get_user_marks
 from app.keyboards.marks import (
-    class_all_marks_kb,
     class_marks_menu,
     main_marks_menu,
     personal_all_marks_kb,
     personal_marks_menu,
 )
 from app.middlewares.smart_reply import ReplyFunc
+from app.texts.class_all import get_class_marks_page
 from app.texts.marks import get_personal_marks_info
 
 router = Router()
@@ -123,42 +123,50 @@ async def cmd_class_marks_menu(event: Message | CallbackQuery, reply: ReplyFunc)
 
 
 @router.callback_query(F.data == "class_marks")
-async def cmd_class_marks(callback: CallbackQuery, db: Connection):
-    rows: list[Row] = await get_class_marks(db=db)
+async def cmd_class_marks(
+    callback: CallbackQuery, db: Connection, state: FSMContext
+) -> None:
+    if not isinstance(callback.message, Message):
+        await callback.answer()
+        return
 
-    if not rows:
-        await callback.answer("По какой-то причине оценки не найдены", show_alert=True)
+    rendered: tuple[str, InlineKeyboardMarkup] | None = await get_class_marks_page(
+        db=db, state=state, page=0, force_reload=True
+    )
+    if rendered is None:
+        await callback.answer("Оценки класса пока не найдены", show_alert=True)
         logger.warning(
             "Пользователь не смог получить оценки класса\n"
             f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
         )
         return
 
-    persons: dict[int, dict] = {}
-    for r in rows:
-        if r["person_id"] not in persons:
-            persons[r["person_id"]] = {"name": r["name"], "subjects": []}
-        persons[r["person_id"]]["subjects"].append((r["subject"], r["wa_score"]))
+    text, keyboard = rendered
+    await callback.message.edit_text(text, reply_markup=keyboard)
+    await callback.answer()
 
-    subject_len: int = max(len(row["subject"]) for row in rows)
-    wa_len = final_len = 6
-    blocks: list[str] = []
 
-    for p in persons.values():
-        subjects: list[str] = []
-        for subject, wa in p["subjects"]:
-            subjects.append(
-                f"{subject:<{subject_len}} | {wa:<{wa_len}.2f} | {math.floor(wa + 0.5):<{final_len}}"
-            )
-        blocks.append(
-            f"<b>{p['name']}</b>\n"
-            f"<pre>{'Предмет':<{subject_len}} | {'Взвеш':<{wa_len}} | {'Итог':<{final_len}}\n"
-            f"{'\n'.join(subjects)}</pre>"
-        )
+@router.callback_query(F.data.startswith("class_marks:page:"))
+async def cb_class_marks_page(
+    callback: CallbackQuery, db: Connection, state: FSMContext
+) -> None:
+    if not isinstance(callback.message, Message) or not callback.data:
+        await callback.answer()
+        return
 
-    # Сделать пагинацию (перелистывание через инлайн)
-    await callback.message.edit_text(
-        f"<b>Оценки класса</b>\n\n{'\n'.join(blocks[:5])}",
-        reply_markup=class_all_marks_kb(),
+    try:
+        page = int(callback.data.rsplit(":", 1)[1])
+    except ValueError:
+        await callback.answer("Не удалось открыть страницу", show_alert=True)
+        return
+
+    rendered: tuple[str, InlineKeyboardMarkup] | None = await get_class_marks_page(
+        db=db, state=state, page=page, force_reload=False
     )
+    if rendered is None:
+        await callback.answer("Оценки класса пока не найдены", show_alert=True)
+        return
+
+    text, keyboard = rendered
+    await callback.message.edit_text(text, reply_markup=keyboard)
     await callback.answer()

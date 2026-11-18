@@ -1,3 +1,4 @@
+import html
 import logging
 import math
 
@@ -80,31 +81,52 @@ async def cmd_class_final(
     rows: list[Row] = await get_class_final(db=db, tg_id=event.from_user.id)
 
     if not rows:
-        await event.answer("По какой-то причине четвертные оценки класса не найдены")
+        await event.answer("Оценки класса пока не найдены")
         logger.warning(
-            "Пользователь не смог получить четвертные оценки класса\n"
+            "Пользователь не смог получить оценки класса\n"
             f"ID: {event.from_user.id} | User: {event.from_user.username} | Name: {event.from_user.first_name}"
         )
         return
 
-    subject_len: int = max(len(row["subject"]) for row in rows)
-    lines: list[str] = [
-        f"{'Предмет':<{subject_len}} | {'Ср в классе':<12} | {'Твой':<4} | Разница"
-    ]
-    for r in rows:
-        sub_str = f"{r['subject']:<{subject_len}}"
+    blocks: list[str] = ["<b>📊 Твоя успеваемость на фоне класса</b>"]
 
-        if r["class_avg"] is None:
-            lines.append(f"{sub_str} | {'Нет оценок':<12} | {'—':<4} | —")
-        elif r["my_avg"] is None:
-            lines.append(f"{sub_str} | {r['class_avg']:<12.2f} | {'—':<4} | —")
+    for r in rows:
+        subject: str = html.escape(str(r["subject"]))
+        class_avg: float | None = r["class_avg"]
+        my_avg: float | None = r["my_avg"]
+
+        if class_avg is None:
+            details = "⏳ Пока нет оценок"
+        elif my_avg is None:
+            details = f"👥 Средний балл класса: <b>{float(class_avg):.2f}</b>\nУ тебя пока нет оценок"
         else:
-            diff: float = r["my_avg"] - r["class_avg"]
-            lines.append(
-                f"{sub_str} | {r['class_avg']:<12.2f} | {r['my_avg']:<4.2f} | {diff:+.2f}"
+            class_score = float(class_avg)
+            my_score = float(my_avg)
+            diff: float = my_score - class_score
+
+            if diff > 0:
+                emoji = "💎" if diff > 0.65 else "🟢"
+                result = f"{emoji} Выше среднего на <b>+{diff:.2f}</b>"
+            elif diff < 0:
+                emoji = "🔴" if diff < -0.65 else "🟡"
+                result = f"{emoji} Ниже среднего на <b>{diff:.2f}</b>"
+            else:
+                result = "⚪️ На уровне среднего балла класса"
+
+            details = (
+                f"👥 Класс: <b>{class_score:.2f}</b> • "
+                f"👤 Ты: <b>{my_score:.2f}</b>\n"
+                f"{result}"
             )
 
+        blocks.append(f"<b>{subject}</b>\n{details}")
+
+    blocks.append(
+        "ℹ️ <i>Средний балл класса рассчитан по всем оценкам с учётом веса работ, "
+        "в том числе учеников, которые не подключили аккаунт к боту.</i>"
+    )
+
     await reply(
-        text=f"<b>{'Четвертные оценки класса'}</b>\n\n<pre>{'\n'.join(lines)}</pre>",
+        text="\n\n".join(blocks),
         markup=class_final_kb(),
     )

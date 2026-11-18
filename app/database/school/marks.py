@@ -117,6 +117,7 @@ async def get_class_marks(db: Connection) -> list[Row]:
                 ELSE 'Аноним'
             END AS name,
             p.person_id,
+            ua.telegram_id AS tg_id,
             s.name AS subject,
             SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
         FROM marks AS m
@@ -172,27 +173,41 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
 
 
 async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
+    """Сравнивает личный балл со средним по всем оценкам класса."""
     placeholders: list[str] | None = (
         ", ".join(["?"] * len(excluded_ids)) if excluded_ids else None
     )
 
     query = f"""
-    WITH students_avgs AS (
-        SELECT m.person_id, ua.telegram_id AS tg_id, s.subject_id, s.name AS subject,
-            SUM(m.value * wt.weight) * 1.0 / SUM(CASE WHEN m.value THEN wt.weight END) AS avg_mark
+    WITH class_marks AS (
+        SELECT
+            s.subject_id,
+            s.name AS subject,
+            SUM(m.value * wt.weight) * 1.0
+                / SUM(CASE WHEN m.value IS NOT NULL THEN wt.weight END) AS class_avg
         FROM subjects AS s
             LEFT JOIN lessons AS l ON l.subject_id = s.subject_id
             LEFT JOIN works AS w ON w.lesson_id = l.lesson_id
             LEFT JOIN work_types AS wt ON wt.work_type_id = w.type_id
             LEFT JOIN marks AS m ON m.work_id = w.work_id
-            LEFT JOIN user_accounts AS ua ON ua.person_id = m.person_id
-        GROUP BY m.person_id, s.subject_id
-        )
-    SELECT subject, AVG(avg_mark) AS class_avg, MAX(CASE WHEN tg_id = ? THEN avg_mark END) AS my_avg
-    FROM students_avgs
-    GROUP BY subject_id
-    {f"HAVING subject_id NOT IN ({placeholders})" if placeholders else ""}
-    ORDER BY subject
+        GROUP BY s.subject_id, s.name
+    ), my_marks AS (
+        SELECT
+            l.subject_id,
+            SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS my_avg
+        FROM marks AS m
+            INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
+            INNER JOIN works AS w ON w.work_id = m.work_id
+            INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
+            INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+        WHERE ua.telegram_id = ?
+        GROUP BY l.subject_id
+    )
+    SELECT cm.subject, cm.class_avg, mm.my_avg
+    FROM class_marks AS cm
+        LEFT JOIN my_marks AS mm ON mm.subject_id = cm.subject_id
+    {f"WHERE cm.subject_id NOT IN ({placeholders})" if placeholders else ""}
+    ORDER BY cm.subject
     """
 
     async with db.execute(query, (tg_id, *excluded_ids)) as cursor:
