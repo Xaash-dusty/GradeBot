@@ -21,7 +21,7 @@ from app.keyboards.control import (
     retry_unban_kb,
 )
 from app.middlewares.smart_reply import ReplyFunc
-from app.states.comments import CommentDeleteState
+from app.states.comments import AnyCommentDeleteState
 from app.states.moderation import BanUserState, UnbanUserState
 
 router = Router()
@@ -50,7 +50,7 @@ async def cb_comment_delete(callback: CallbackQuery, state: FSMContext, db: Conn
         await callback.answer("Отзывов не нашлось")
         return
 
-    await state.set_state(CommentDeleteState.comment_id)
+    await state.set_state(AnyCommentDeleteState.comment_id)
     await callback.answer()
     await callback.message.answer(
         "<b>Управление отзывами</b>\n\nОжидание id отзыва\nДля отмены /cancel"
@@ -76,7 +76,7 @@ async def cb_unban(callback: CallbackQuery, state: FSMContext):
 
 
 @router.message(
-    Command("cancel"), StateFilter(BanUserState, UnbanUserState, CommentDeleteState)
+    Command("cancel"), StateFilter(BanUserState, UnbanUserState, AnyCommentDeleteState)
 )
 async def cmd_cancel(message: Message, state: FSMContext):
     await state.clear()
@@ -86,7 +86,7 @@ async def cmd_cancel(message: Message, state: FSMContext):
     )
 
 
-@router.message(F.text, CommentDeleteState.comment_id)
+@router.message(F.text, AnyCommentDeleteState.comment_id)
 async def comment_delete_comment_id(
     message: Message, state: FSMContext, role: str, db: Connection
 ):
@@ -106,7 +106,7 @@ async def comment_delete_comment_id(
 
     await message.answer(
         "<b>Управление</b>\n\n<b>Отзыв удален</b>\n\n"
-        f"Tg ID: {row['tg_id']}\nContent: {row['content']}\nDate: {row['date']}",
+        f"Tg ID: {row['tg_id']}\nContent:<blockquote>{row['content']}</blockquote>\nDate: {row['date']}",
         reply_markup=comment_moderation_panel(role),
     )
     await state.clear()
@@ -291,7 +291,8 @@ async def cb_comment_list(callback: CallbackQuery, db: Connection):
 
     for r in rows:
         blocks.append(
-            f"ID: <b>{r['id']}</b>\nTg ID: <code>{r['tg_id']}</code>\nDate: {r['date']}\n{r['content']}"
+            f"ID: <b>{r['id']}</b>\nTg ID: <code>{r['tg_id']}</code>\n"
+            f"Date: {r['date']}<blockquote>{r['content']}</blockquote>"
         )
 
     await callback.answer()

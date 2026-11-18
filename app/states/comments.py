@@ -5,5 +5,9 @@ class LeaveCommentState(StatesGroup):
     content = State()
 
 
-class CommentDeleteState(StatesGroup):
+class OwnCommentDeleteState(StatesGroup):
+    comment_id = State()
+
+
+class AnyCommentDeleteState(StatesGroup):
     comment_id = State()
