@@ -1,24 +1,16 @@
+import html
 from datetime import datetime, timedelta, timezone
 
 from app.utils.formatters import format_timedelta
 
+MSK_TZ = timezone(timedelta(hours=3))
 
-def get_role_info(role: str) -> str | None:
-    match role:
-        case "admin":
-            return "Это самая высокая роль. С ней у тебя полный доступ ко всем функциям бота"
-        case "moder":
-            return "Это 2-ая по важности роль. Она дает множество возможностей, таких как бан или список пользователей"
-        case "user":
-            return (
-                "Это 3-я роль. Она открывает доступ к отзывам и оценкам других учеников"
-            )
-        case "guest":
-            return (
-                "Это вступительная роль. Она дает доступ только к базовым функциям бота"
-            )
-        case _:
-            pass
+ROLE_INFO: dict[str, tuple[str, str]] = {
+    "admin": ("Администратор", "Полный доступ ко всему возможному."),
+    "moder": ("Модератор", "Имеет доступ к данным пользователя и к управлению."),
+    "user": ("Ученик", "Доступны базовые функции а также оценки других пользователей."),
+    "guest": ("Гость", "Доступны лишь базовые функции бота."),
+}
 
 
 def get_profile_text(
@@ -28,45 +20,60 @@ def get_profile_text(
     reg_date_str: str,
     role: str,
 ) -> str:
-    result: list[str] = ["<b>Профиль</b>"]
-
-    result.append(
-        f"Имя — <b>{f'<tg-spoiler>{name}</tg-spoiler>' if is_anon else name}</b>. \n"
-        "Это имя видят другие пользователи в оценках класса если у тебя <i>выключена</i> анонимность"
+    role_name, role_description = ROLE_INFO.get(
+        role, ("Гость", "Доступны лишь базовые функции бота.")
     )
+    safe_name = html.escape(name)
 
-    result.append(
-        "Анонимность <b>включена</b>, это значит что другие пользователи будут видеть <i>'Аноним'</i> вместо твоего имени\n"
-        "Чтобы выключить анонимность, введи команду /deanon или воспользуйся клавиатурой ниже"
-        if is_anon
-        else "Анонимность <b>выключена</b>, это значит что другие пользователи будут видеть твое имя\n"
-        "Чтобы включить анонимность, введи команду /anon или воспользуйся клавиатурой ниже"
+    if is_anon:
+        anonymity_text = (
+            "Статус: <b>включена</b>\n"
+            "В оценках класса вместо твоего имени будет отображаться «Аноним».\n"
+            "Чтобы показать имя, нажми кнопку ниже или используй /deanon."
+        )
+        anonymity_action = "выключить"
+    else:
+        anonymity_text = (
+            "Статус: <b>выключена</b>\n"
+            "В оценках класса отображается твоё имя.\n"
+            "Чтобы скрыть его, нажми кнопку ниже или используй /anon."
+        )
+        anonymity_action = "включить"
+
+    remaining_time_str = format_timedelta(remaining_time)
+    if remaining_time_str:
+        change_text = (
+            f"Снова {anonymity_action} анонимность можно через "
+            f"<b>{remaining_time_str}</b>."
+        )
+    else:
+        change_text = "Сейчас ты можешь изменить анонимность."
+
+    reg_date = datetime.fromisoformat(reg_date_str)
+    if reg_date.tzinfo is None:
+        reg_date = reg_date.replace(tzinfo=MSK_TZ)
+    else:
+        reg_date = reg_date.astimezone(MSK_TZ)
+
+    account_age = max(datetime.now(tz=MSK_TZ) - reg_date, timedelta())
+    account_age_str = format_timedelta(account_age) or "меньше минуты"
+
+    return (
+        "<b>Твой профиль</b>\n\n"
+        "👤 <b>Аккаунт</b>\n"
+        f"Имя в оценках: <b>{safe_name}</b>\n"
+        f"Роль: <b>{role_name}</b>\n"
+        f"<i>{role_description}</i>\n\n"
+        "🔒 <b>Анонимность</b>\n"
+        f"{anonymity_text}\n"
+        "Менять её можно раз в 24 часа. "
+        f"{change_text}\n\n"
+        "📊 <b>Оценки класса</b>\n"
+        "При сравнении с классом учитываются оценки всех учеников с учётом "
+        "веса работ, даже если они не подключили аккаунт к боту. "
+        "Просматривать оценки учеников по отдельности можно только у тех, "
+        "кто подключил аккаунт.\n\n"
+        "📅 <b>Аккаунт в боте</b>\n"
+        f"Создан: <b>{reg_date:%d.%m.%Y в %H:%M}</b>\n"
+        f"Возраст: <b>{account_age_str}</b>"
     )
-
-    result.append("‼ Возможность смены анонимности доступна раз в 24 часа")
-
-    remaining_time_str: str | None = format_timedelta(remaining_time)
-    result.append(
-        f"Ты уже менял анонимность недавно. Возможность снова <i>{'выключить' if is_anon else 'включить'}</i> ее "
-        f"будет доступна через <b>{remaining_time_str}</b>"
-        if remaining_time_str
-        else "Ты можешь сменить анонимность прямо <i>сейчас</i>"
-    )
-
-    result.append(
-        "В расчетах средних баллов по классу учитывается каждый ученик, даже тот, кто не зарегистрирован в боте\n"
-        "<u>Однако</u> оценки конкретных учеников ты можешь увидеть только если ученик зарегистрирован в боте"
-    )
-
-    result.append(f"Роль — <b>{role}</b>. {get_role_info(role)}")
-
-    msk_tz = timezone(timedelta(hours=3))
-    reg_date = datetime.fromisoformat(reg_date_str).replace(tzinfo=msk_tz)
-
-    reg_time_left: timedelta = datetime.now(tz=msk_tz) - reg_date
-    reg_time_left_str: str = format_timedelta(reg_time_left)
-    result.append(
-        f"Дата создания аккаунта: {reg_date_str}\nТвоему аккаунту {reg_time_left_str}"
-    )
-
-    return "\n\n".join(result)

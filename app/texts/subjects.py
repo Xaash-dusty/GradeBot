@@ -1,3 +1,4 @@
+import html
 import math
 from datetime import datetime
 
@@ -8,7 +9,7 @@ from app.utils.formatters import pluralize
 
 def _format_student_names(rows: list[Row]) -> str:
     """Форматирует список имен учеников, аккуратно группируя анонимов."""
-    named: list[str] = [r["name"] for r in rows if not r["is_anon"]]
+    named: list[str] = [html.escape(str(r["name"])) for r in rows if not r["is_anon"]]
     anon_count: int = sum(1 for r in rows if r["is_anon"])
 
     parts: list[str] = named.copy()
@@ -104,7 +105,7 @@ def _calculate_improvement_hint(
 def format_personal_subject_info(subject: str, rows: list[Row]) -> str:
     """Формирует подробный отчет по личным оценкам ученика по конкретному предмету."""
     if not rows:
-        return f"📚 <b>Твои оценки. {subject}</b>\n\nПока нет оценок по этому предмету."
+        return f"📚 <b>Твои оценки. {html.escape(subject)}</b>\n\nПока нет оценок по этому предмету."
 
     marks: list[int] = [int(r["mark"]) for r in rows]
     weights: list[float] = [float(r["weight"]) for r in rows]
@@ -115,7 +116,7 @@ def format_personal_subject_info(subject: str, rows: list[Row]) -> str:
     weighted_average: float = weighted_sum / total_weight
     projected_final: int = math.floor(weighted_average + 0.5)
 
-    blocks: list[str] = [f"📚 <b>Твои оценки. {subject}</b>"]
+    blocks: list[str] = [f"📚 <b>Твои оценки. {html.escape(subject)}</b>"]
 
     # 1. Сводка и прогноз
     summary_lines: list[str] = [
@@ -151,7 +152,8 @@ def format_personal_subject_info(subject: str, rows: list[Row]) -> str:
         weight_label: str = f"<b>×{weight:g}</b>" if weight > 1.0 else f"×{weight:g}"
         mark_lines.append(
             f"<b>{mark_val}</b>{badge} · 🗓 {date_str} · вес {weight_label} — "
-            f"<i>{r['type']}</i>\nТема: {r['title']}"
+            f"<i>{html.escape(str(r['type']))}</i>\n"
+            f"Тема: {html.escape(str(r['title']))}"
         )
 
     blocks.append("\n\n".join(mark_lines))
@@ -162,7 +164,7 @@ def format_class_subject_info(subject: str, rows: list[Row]) -> str:
     """Формирует отчет по оценкам всего класса с общим средним баллом и лидерами."""
     if not rows:
         return (
-            f"📚 <b>Оценки класса. {subject}</b>\n\nПока нет оценок по этому предмету."
+            f"📚 <b>Оценки класса. {html.escape(subject)}</b>\n\nПока нет оценок по этому предмету."
         )
 
     # Истинный средний балл класса по всем оценкам с учетом их весов
@@ -171,10 +173,10 @@ def format_class_subject_info(subject: str, rows: list[Row]) -> str:
     avg: float = weighted_sum / total_weight
 
     blocks: list[str] = [
-        f"📚 <b>Оценки класса. {subject}</b>",
+        f"📚 <b>Оценки класса. {html.escape(subject)}</b>",
         (
             f"👥 <b>Учеников с оценками:</b> {len(rows)}\n"
-            f"📈 <b>Средний балл класса:</b> <code>{avg:.2f}</code>"
+            f"📈 <b>Средний балл среди них:</b> <code>{avg:.2f}</code>"
         ),
         "——————————————————",
     ]
@@ -183,10 +185,11 @@ def format_class_subject_info(subject: str, rows: list[Row]) -> str:
     student_lines: list[str] = []
     for idx, r in enumerate(rows, start=1):
         student_lines.append(
-            f"<b>{idx}. {r['name']}</b> — <code>{float(r['wa_score']):.2f}</code>\n"
+            f"<b>{idx}. {html.escape(str(r['name']))}</b> — "
+            f"<code>{float(r['wa_score']):.2f}</code>\n"
             f"└ <code>{r['marks']}</code>"
         )
-    blocks.append("\n".join(student_lines))
+    blocks.append("\n\n".join(student_lines))
 
     # Поиск всех лидеров и отстающих по округленному баллу
     rounded_scores: list[float] = [round(float(r["wa_score"]), 2) for r in rows]
@@ -205,9 +208,12 @@ def format_class_subject_info(subject: str, rows: list[Row]) -> str:
         worst_names: str = _format_student_names(worst_rows)
 
         blocks.append(
-            f"🏆 <b>Лидеры класса ({max_score:.2f}):</b> {best_names}\n"
-            f"📉 <b>Позор класса ({min_score:.2f}):</b> {worst_names}"
+            f"🥇 <b>Самый высокий балл ({max_score:.2f}):</b> {best_names}\n"
+            f"Самый низкий балл ({min_score:.2f}): {worst_names}"
         )
 
-    blocks.append("<i>Показаны ученики, чьи аккаунты подключены к боту.</i>")
+    blocks.append(
+        "<i>Показаны только ученики, подключившие аккаунт к боту. "
+        "Средний балл рассчитан по их оценкам.</i>"
+    )
     return "\n\n".join(blocks)

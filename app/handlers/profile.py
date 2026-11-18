@@ -95,7 +95,7 @@ async def cb_anonymize(
 
     await anonymize_account(db=db, tg_id=callback.from_user.id)
 
-    text: str = get_profile_text(remaining_time, True, name, reg_date, role)
+    text: str = get_profile_text(timedelta(days=1), True, name, reg_date, role)
 
     await callback.answer("Анонимность успешно включена", show_alert=True)
     await callback.message.edit_text(text, reply_markup=profile_kb(is_anon=True))
@@ -164,7 +164,7 @@ async def cb_deanonymize(
 
     await deanonymize_account(db=db, tg_id=callback.from_user.id)
 
-    text: str = get_profile_text(remaining_time, False, name, reg_date, role)
+    text: str = get_profile_text(timedelta(days=1), False, name, reg_date, role)
 
     await callback.answer("Анонимность успешно выключена", show_alert=True)
     await callback.message.edit_text(text, reply_markup=profile_kb(is_anon=False))

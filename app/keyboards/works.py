@@ -105,14 +105,14 @@ def personal_works_kb(period: int):
 
     builder.add(
         InlineKeyboardButton(
-            text="Мои контрольные и самостоятельные",
+            text="Мои кр/ср",
             callback_data="personal_controls",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text=f"Работы за {'последнюю неделю' if period == 1 else 'сегодня'}",
+            text=f"Работы за {'неделю' if period == 1 else 'сегодня'}",
             callback_data=f"personal_works:{7 if period == 1 else 1}",
             style=ButtonStyle.PRIMARY,
         )
@@ -178,7 +178,7 @@ def class_works_kb(period: int):
 
     builder.add(
         InlineKeyboardButton(
-            text="Контрольные и самостоятельные класса",
+            text="Кр/ср класса",
             callback_data="class_controls",
             style=ButtonStyle.SUCCESS,
         )
