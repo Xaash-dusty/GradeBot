@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.utils.formatters import format_timedelta
 
@@ -60,8 +60,11 @@ def get_profile_text(
 
     result.append(f"Роль — <b>{role}</b>. {get_role_info(role)}")
 
-    reg_time_left: timedelta = datetime.now() - datetime.fromisoformat(reg_date_str)
-    reg_time_left_str = format_timedelta(reg_time_left)
+    msk_tz = timezone(timedelta(hours=3))
+    reg_date = datetime.fromisoformat(reg_date_str).replace(tzinfo=msk_tz)
+
+    reg_time_left: timedelta = datetime.now(tz=msk_tz) - reg_date
+    reg_time_left_str: str = format_timedelta(reg_time_left)
     result.append(
         f"Дата создания аккаунта: {reg_date_str}\nТвоему аккаунту {reg_time_left_str}"
     )

@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from aiosqlite import Connection, Row
 
@@ -82,7 +82,8 @@ async def anonymize_account(db: Connection, tg_id: int) -> None:
     Проверка на возможность изменения осуществляется в хэндлере
     """
     # TODO При неудачной смене анонимности возвращать False иначе True
-    time_str: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    msk_tz = timezone(timedelta(hours=3))
+    time_str: str = datetime.now(tz=msk_tz).strftime("%Y-%m-%d %H:%M:%S")
     async with db.execute(
         "UPDATE user_anon SET is_anon = 1, last_change_time = ? WHERE telegram_id = ?",
         (time_str, tg_id),
@@ -105,7 +106,8 @@ async def deanonymize_account(db: Connection, tg_id: int) -> None:
     Проверка на возможность изменения осуществляется в хэндлере
     """
     # TODO При неудачной смене анонимности возвращать False иначе True
-    time_str: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    msk_tz = timezone(timedelta(hours=3))
+    time_str: str = datetime.now(tz=msk_tz).strftime("%Y-%m-%d %H:%M:%S")
     async with db.execute(
         "UPDATE user_anon SET is_anon = 0, last_change_time = ? WHERE telegram_id = ?",
         (time_str, tg_id),

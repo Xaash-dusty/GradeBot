@@ -18,7 +18,7 @@ async def remember_user(
     ON CONFLICT(telegram_id) DO UPDATE SET
         username = excluded.username,
         first_name = excluded.first_name,
-        last_activity = datetime('now')
+        last_activity = datetime('now', 'localtime')
     RETURNING last_activity, registration_date
     """
 

@@ -120,15 +120,15 @@ async def init_db(db: aiosqlite.Connection) -> None:
         telegram_id INTEGER NOT NULL UNIQUE,
         username TEXT UNIQUE,
         first_name TEXT NOT NULL,
-        registration_date TEXT NOT NULL DEFAULT (datetime('now')),
-        last_activity TEXT NOT NULL DEFAULT (datetime('now'))
+        registration_date TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        last_activity TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
 
     CREATE TABLE IF NOT EXISTS user_accounts (
         id INTEGER PRIMARY KEY,
         telegram_id INTEGER NOT NULL UNIQUE,
         person_id INTEGER NOT NULL UNIQUE,
-        creation_date TEXT NOT NULL DEFAULT (datetime('now')),
+        creation_date TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
         FOREIGN KEY (telegram_id) REFERENCES users (telegram_id)
             ON DELETE CASCADE
             ON UPDATE CASCADE,
@@ -177,7 +177,7 @@ async def init_db(db: aiosqlite.Connection) -> None:
         id INTEGER PRIMARY KEY,
         telegram_id INTEGER NOT NULL UNIQUE,
         cause TEXT NOT NULL DEFAULT 'Админ так решил.',
-        ban_date TEXT NOT NULL DEFAULT (datetime('now')),
+        ban_date TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
         FOREIGN KEY (telegram_id) REFERENCES users (telegram_id)
             ON DELETE CASCADE
             ON UPDATE CASCADE
@@ -187,7 +187,7 @@ async def init_db(db: aiosqlite.Connection) -> None:
         id INTEGER PRIMARY KEY,
         telegram_id INTEGER,
         content TEXT NOT NULL,
-        date TEXT NOT NULL DEFAULT (datetime('now')),
+        date TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
         UNIQUE (telegram_id, content),
         FOREIGN KEY (telegram_id) REFERENCES users (telegram_id)
             ON DELETE SET NULL

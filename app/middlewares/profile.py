@@ -1,6 +1,6 @@
 import logging
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from aiogram import BaseMiddleware
@@ -53,10 +53,13 @@ class GetProfileDataMiddleware(BaseMiddleware):
             if last_change_time is None:
                 data["remaining_time"] = None
             else:
-                last_change_date = datetime.fromisoformat(last_change_time)
+                msk_tz = timezone(timedelta(hours=3))
+                last_change_date = datetime.fromisoformat(last_change_time).replace(
+                    tzinfo=msk_tz
+                )
 
                 # Прошедшее время
-                elapsed_time: timedelta = datetime.now() - last_change_date
+                elapsed_time: timedelta = datetime.now(tz=msk_tz) - last_change_date
                 # Оставшееся время
                 remaining_time: timedelta = timedelta(days=1) - elapsed_time
 
