@@ -1,7 +1,7 @@
 from aiosqlite import Connection, Row
 
 
-async def get_user_period_works(db: Connection, tg_id: int, period: int) -> list[Row]:
+async def get_personal_works(db: Connection, tg_id: int) -> list[Row]:
     query = """
         SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
             wt.title AS type, l.title AS title, l.date AS date
@@ -11,17 +11,17 @@ async def get_user_period_works(db: Connection, tg_id: int, period: int) -> list
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-        WHERE ua.telegram_id = ? AND datetime(l.date) > datetime('now', '-' || ? || ' days')
+        WHERE ua.telegram_id = ?
         ORDER BY date DESC
-        LIMIT 20
+        LIMIT 28
         """
-    async with db.execute(query, (tg_id, period)) as cursor:
+    async with db.execute(query, (tg_id,)) as cursor:
         rows = await cursor.fetchall()
 
     return rows
 
 
-async def get_user_controls(db: Connection, tg_id: int) -> list[Row]:
+async def get_personal_controls(db: Connection, tg_id: int) -> list[Row]:
     query = """
         SELECT s.name AS subject, m.value AS mark, wt.weight AS weight,
             wt.title AS type, l.title AS title, l.date AS date

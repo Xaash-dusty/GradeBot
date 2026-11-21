@@ -1,15 +1,16 @@
+import logging
 from datetime import datetime
 
 from aiogram import F, Router
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, Message
+from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from aiosqlite import Connection, Row
 
 from app.database.school.works import (
     get_class_controls,
     get_class_period_works,
-    get_user_controls,
-    get_user_period_works,
+    get_personal_controls,
 )
 from app.keyboards.works import (
     class_controls_kb,
@@ -17,12 +18,13 @@ from app.keyboards.works import (
     class_works_menu,
     main_works_menu,
     personal_controls_kb,
-    personal_works_kb,
     personal_works_menu,
 )
 from app.middlewares.smart_reply import ReplyFunc
+from app.texts.works import get_personal_works_page
 
 router = Router()
+logger = logging.getLogger(__name__)
 
 
 @router.message(Command("works"))
@@ -41,45 +43,63 @@ async def cmd_marks_menu(event: Message | CallbackQuery, reply: ReplyFunc):
 async def cmd_personal_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Твои работы</b>\n\n"
-        "Посмотри работы за сегодня или последнюю неделю, "
-        "а также последние контрольные и самостоятельные."
+        "Посмотри результаты своих последних работ, "
+        "а также последних контрольных и самостоятельных."
     )
     await reply(text=text, markup=personal_works_menu())
 
 
-@router.message(Command("today"))
-@router.callback_query(F.data.startswith("personal_works:"))
-async def cb_personal_works(
-    event: Message | CallbackQuery, reply: ReplyFunc, db: Connection
-):
-    period = int(event.data.split(":")[1]) if isinstance(event, CallbackQuery) else 1
-    rows: list[Row] = await get_user_period_works(
-        db=db, tg_id=event.from_user.id, period=period
-    )
+@router.callback_query(F.data == "personal_works")
+async def cb_personal_works(callback: CallbackQuery, state: FSMContext, db: Connection):
+    if not isinstance(callback.message, Message):
+        await callback.answer()
+        return
 
-    if not rows:
-        await event.answer(
-            f"За {'сегодня' if period == 1 else 'последнюю неделю'} у тебя не было ни 1 работы"
+    rendered: tuple[str, InlineKeyboardMarkup] | None = await get_personal_works_page(
+        tg_id=callback.from_user.id, db=db, state=state, page=0, force_reload=True
+    )
+    if rendered is None:
+        await callback.answer("Твои работы пока не найдены", show_alert=True)
+        logger.warning(
+            "Пользователь не смог получить свои работы\n"
+            f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
         )
         return
 
-    blocks: list[str] = [
-        f"<b>Твои работы за {'сегодня' if period == 1 else 'неделю'}</b>"
-    ]
-    for r in rows:
-        date = datetime.fromisoformat(r["date"]).strftime("%d.%m")
-        blocks.append(
-            f"📊 <b>{r['subject']} | Оценка: {r['mark']}</b> (вес: {r['weight']}) | 🗓 {date}\n"
-            f"└ <i>Тип:</i> {r['type']}\n"
-            f"└ <i>Тема:</i> {r['title']}"
-        )
+    text, keyboard = rendered
+    await callback.message.edit_text(text, reply_markup=keyboard)
+    await callback.answer()
 
-    await reply(text="\n\n".join(blocks), markup=personal_works_kb(period))
+
+@router.callback_query(F.data.startswith("personal_works:page:"))
+async def cb_personal_works_page(
+    callback: CallbackQuery, db: Connection, state: FSMContext
+) -> None:
+    if not isinstance(callback.message, Message) or not callback.data:
+        await callback.answer()
+        return
+
+    try:
+        page = int(callback.data.rsplit(":", 1)[1])
+    except ValueError:
+        await callback.answer("Не удалось открыть страницу", show_alert=True)
+        return
+
+    rendered: tuple[str, InlineKeyboardMarkup] | None = await get_personal_works_page(
+        tg_id=callback.from_user.id, db=db, state=state, page=page, force_reload=False
+    )
+    if rendered is None:
+        await callback.answer("Твои работы пока не найдены", show_alert=True)
+        return
+
+    text, keyboard = rendered
+    await callback.message.edit_text(text, reply_markup=keyboard)
+    await callback.answer()
 
 
 @router.callback_query(F.data == "personal_controls")
 async def cb_personal_controls(callback: CallbackQuery, db: Connection):
-    rows: list[Row] = await get_user_controls(db=db, tg_id=callback.from_user.id)
+    rows: list[Row] = await get_personal_controls(db=db, tg_id=callback.from_user.id)
 
     if not rows:
         await callback.answer(

@@ -14,8 +14,8 @@ from app.keyboards.marks import (
     personal_marks_menu,
 )
 from app.middlewares.smart_reply import ReplyFunc
-from app.texts.class_all import get_class_marks_page
-from app.texts.marks import get_personal_marks_info
+from app.texts.class_marks import get_class_marks_page
+from app.texts.personal_marks import get_personal_marks_info
 
 router = Router()
 logger = logging.getLogger(__name__)

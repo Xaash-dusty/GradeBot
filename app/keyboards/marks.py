@@ -177,7 +177,7 @@ def class_all_marks_kb(page: int, total_pages: int):
             InlineKeyboardButton(
                 text="‹ Назад",
                 callback_data=f"class_marks:page:{page - 1}",
-                style=ButtonStyle.SUCCESS,
+                style=ButtonStyle.PRIMARY,
             )
         )
     if page < total_pages - 1:
@@ -185,7 +185,7 @@ def class_all_marks_kb(page: int, total_pages: int):
             InlineKeyboardButton(
                 text="Вперёд ›",
                 callback_data=f"class_marks:page:{page + 1}",
-                style=ButtonStyle.SUCCESS,
+                style=ButtonStyle.PRIMARY,
             )
         )
 

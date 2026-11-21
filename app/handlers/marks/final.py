@@ -10,7 +10,7 @@ from aiosqlite import Connection, Row
 from app.database.school.marks import get_class_final, get_user_final
 from app.keyboards.marks import class_final_kb, personal_final_kb
 from app.middlewares.smart_reply import ReplyFunc
-from app.texts.marks import get_personal_final_info
+from app.texts.personal_marks import get_personal_final_info
 
 router = Router()
 logger = logging.getLogger(__name__)

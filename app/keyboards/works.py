@@ -35,21 +35,14 @@ def personal_works_menu():
 
     builder.add(
         InlineKeyboardButton(
-            text="Сегодняшние работы",
-            callback_data="personal_works:1",
+            text="Обычные работы",
+            callback_data="personal_works",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text="Работы за неделю",
-            callback_data="personal_works:7",
-            style=ButtonStyle.SUCCESS,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Последние кр/ср",
+            text="Контрольные и самостоятельные",
             callback_data="personal_controls",
             style=ButtonStyle.PRIMARY,
         )
@@ -100,24 +93,43 @@ def class_works_menu():
     return builder.as_markup()
 
 
-def personal_works_kb(period: int):
+def personal_works_kb(page: int, total_pages: int):
     builder = InlineKeyboardBuilder()
 
-    builder.add(
+    navigation: list[InlineKeyboardButton] = []
+    if page > 0:
+        navigation.append(
+            InlineKeyboardButton(
+                text="‹ Назад",
+                callback_data=f"personal_works:page:{page - 1}",
+                style=ButtonStyle.PRIMARY,
+            )
+        )
+    if page < total_pages - 1:
+        navigation.append(
+            InlineKeyboardButton(
+                text="Вперёд ›",
+                callback_data=f"personal_works:page:{page + 1}",
+                style=ButtonStyle.PRIMARY,
+            )
+        )
+
+    if navigation:
+        builder.row(*navigation)
+
+    builder.row(
         InlineKeyboardButton(
             text="Мои кр/ср",
             callback_data="personal_controls",
             style=ButtonStyle.SUCCESS,
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
-            text=f"Работы за {'неделю' if period == 1 else 'сегодня'}",
-            callback_data=f"personal_works:{7 if period == 1 else 1}",
-            style=ButtonStyle.PRIMARY,
+            text="Работы класса", callback_data="заглушка", style=ButtonStyle.PRIMARY
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Меню моих работ",
             callback_data="personal_works_menu",
@@ -125,7 +137,6 @@ def personal_works_kb(period: int):
         )
     )
 
-    builder.adjust(1)
     return builder.as_markup()
 
 
