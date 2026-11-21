@@ -2,6 +2,8 @@ from aiogram.enums import ButtonStyle
 from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
+from app.callbacks.works_pag import ClassWorksPag, PersonalWorksPag
+
 
 def main_works_menu():
     builder = InlineKeyboardBuilder()
@@ -9,14 +11,14 @@ def main_works_menu():
     builder.add(
         InlineKeyboardButton(
             text="Мои работы",
-            callback_data="personal_works_menu",
+            callback_data="personal_works_menu:edit",
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
             text="Работы класса",
-            callback_data="class_works_menu",
+            callback_data="class_works_menu:edit",
             style=ButtonStyle.PRIMARY,
         )
     )
@@ -35,15 +37,15 @@ def personal_works_menu():
 
     builder.add(
         InlineKeyboardButton(
-            text="Обычные работы",
-            callback_data="personal_works",
+            text="Все работы",
+            callback_data=PersonalWorksPag(is_controls=False, force_reload=True).pack(),
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
             text="Контрольные и самостоятельные",
-            callback_data="personal_controls",
+            callback_data=PersonalWorksPag(is_controls=True, force_reload=True).pack(),
             style=ButtonStyle.PRIMARY,
         )
     )
@@ -59,41 +61,7 @@ def personal_works_menu():
     return builder.as_markup()
 
 
-def class_works_menu():
-    builder = InlineKeyboardBuilder()
-
-    builder.add(
-        InlineKeyboardButton(
-            text="Сегодняшние работы",
-            callback_data="class_works:1",
-            style=ButtonStyle.SUCCESS,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Работы за последние 3 дня",
-            callback_data="class_works:3",
-            style=ButtonStyle.SUCCESS,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Последние кр/ср",
-            callback_data="class_controls",
-            style=ButtonStyle.PRIMARY,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Меню работ", callback_data="works_menu", style=ButtonStyle.DANGER
-        )
-    )
-
-    builder.adjust(1)
-    return builder.as_markup()
-
-
-def personal_works_kb(page: int, total_pages: int):
+def personal_works_kb(page: int, total_pages: int, is_controls: bool):
     builder = InlineKeyboardBuilder()
 
     navigation: list[InlineKeyboardButton] = []
@@ -101,7 +69,9 @@ def personal_works_kb(page: int, total_pages: int):
         navigation.append(
             InlineKeyboardButton(
                 text="‹ Назад",
-                callback_data=f"personal_works:page:{page - 1}",
+                callback_data=PersonalWorksPag(
+                    is_controls=is_controls, page=page - 1
+                ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
         )
@@ -109,7 +79,9 @@ def personal_works_kb(page: int, total_pages: int):
         navigation.append(
             InlineKeyboardButton(
                 text="Вперёд ›",
-                callback_data=f"personal_works:page:{page + 1}",
+                callback_data=PersonalWorksPag(
+                    is_controls=is_controls, page=page + 1
+                ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
         )
@@ -117,18 +89,43 @@ def personal_works_kb(page: int, total_pages: int):
     if navigation:
         builder.row(*navigation)
 
-    builder.row(
-        InlineKeyboardButton(
-            text="Мои кр/ср",
-            callback_data="personal_controls",
-            style=ButtonStyle.SUCCESS,
+    if is_controls:
+        builder.row(
+            InlineKeyboardButton(
+                text="Все работы",
+                callback_data=PersonalWorksPag(
+                    is_controls=False, force_reload=True
+                ).pack(),
+                style=ButtonStyle.SUCCESS,
+            )
         )
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="Работы класса", callback_data="заглушка", style=ButtonStyle.PRIMARY
+        builder.row(
+            InlineKeyboardButton(
+                text="Кр/ср класса",
+                callback_data=ClassWorksPag(is_controls=True, force_reload=True).pack(),
+                style=ButtonStyle.PRIMARY,
+            )
         )
-    )
+    else:
+        builder.row(
+            InlineKeyboardButton(
+                text="Мои кр/ср",
+                callback_data=PersonalWorksPag(
+                    is_controls=True, force_reload=True
+                ).pack(),
+                style=ButtonStyle.SUCCESS,
+            )
+        )
+        builder.row(
+            InlineKeyboardButton(
+                text="Работы класса",
+                callback_data=ClassWorksPag(
+                    is_controls=False, force_reload=True
+                ).pack(),
+                style=ButtonStyle.PRIMARY,
+            )
+        )
+
     builder.row(
         InlineKeyboardButton(
             text="Меню моих работ",
@@ -140,68 +137,101 @@ def personal_works_kb(page: int, total_pages: int):
     return builder.as_markup()
 
 
-def personal_controls_kb():
+def class_works_menu():
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="Кр/ср класса",
-            callback_data="class_controls",
-            style=ButtonStyle.PRIMARY,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Меню моих работ",
-            callback_data="personal_works_menu",
-            style=ButtonStyle.DANGER,
-        )
-    )
-
-    builder.adjust(1)
-    return builder.as_markup()
-
-
-def class_controls_kb():
-    builder = InlineKeyboardBuilder()
-
-    builder.add(
-        InlineKeyboardButton(
-            text="Мои кр/ср",
-            callback_data="personal_controls",
-            style=ButtonStyle.PRIMARY,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Меню работ класса",
-            callback_data="class_works_menu",
-            style=ButtonStyle.DANGER,
-        )
-    )
-
-    builder.adjust(1)
-    return builder.as_markup()
-
-
-def class_works_kb(period: int):
-    builder = InlineKeyboardBuilder()
-
-    builder.add(
-        InlineKeyboardButton(
-            text="Кр/ср класса",
-            callback_data="class_controls",
+            text="Все работы",
+            callback_data=ClassWorksPag(is_controls=False, force_reload=True).pack(),
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
         InlineKeyboardButton(
-            text=f"Работы за {'3 дня' if period == 1 else 'сегодня'}",
-            callback_data=f"class_works:{3 if period == 1 else 1}",
+            text="Контрольные и самостоятельные",
+            callback_data=ClassWorksPag(is_controls=True, force_reload=True).pack(),
             style=ButtonStyle.PRIMARY,
         )
     )
     builder.add(
+        InlineKeyboardButton(
+            text="Меню работ",
+            callback_data="works_menu",
+            style=ButtonStyle.DANGER,
+        )
+    )
+
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def class_works_kb(page: int, total_pages: int, is_controls: bool):
+    builder = InlineKeyboardBuilder()
+
+    navigation: list[InlineKeyboardButton] = []
+    if page > 0:
+        navigation.append(
+            InlineKeyboardButton(
+                text="‹ Назад",
+                callback_data=ClassWorksPag(
+                    is_controls=is_controls, page=page - 1
+                ).pack(),
+                style=ButtonStyle.PRIMARY,
+            )
+        )
+    if page < total_pages - 1:
+        navigation.append(
+            InlineKeyboardButton(
+                text="Вперёд ›",
+                callback_data=ClassWorksPag(
+                    is_controls=is_controls, page=page + 1
+                ).pack(),
+                style=ButtonStyle.PRIMARY,
+            )
+        )
+
+    if navigation:
+        builder.row(*navigation)
+
+    if is_controls:
+        builder.row(
+            InlineKeyboardButton(
+                text="Обычные работы",
+                callback_data=ClassWorksPag(
+                    is_controls=False, force_reload=True
+                ).pack(),
+                style=ButtonStyle.SUCCESS,
+            )
+        )
+        builder.row(
+            InlineKeyboardButton(
+                text="Мои кр/ср",
+                callback_data=PersonalWorksPag(
+                    is_controls=True, force_reload=True
+                ).pack(),
+                style=ButtonStyle.PRIMARY,
+            )
+        )
+    else:
+        builder.row(
+            InlineKeyboardButton(
+                text="Контрольные и самостоятельные",
+                callback_data=ClassWorksPag(is_controls=True, force_reload=True).pack(),
+                style=ButtonStyle.SUCCESS,
+            )
+        )
+        builder.row(
+            InlineKeyboardButton(
+                text="Мои работы",
+                callback_data=PersonalWorksPag(
+                    is_controls=False, force_reload=True
+                ).pack(),
+                style=ButtonStyle.PRIMARY,
+            )
+        )
+
+    builder.row(
         InlineKeyboardButton(
             text="Меню работ класса",
             callback_data="class_works_menu",
@@ -209,5 +239,4 @@ def class_works_kb(period: int):
         )
     )
 
-    builder.adjust(1)
     return builder.as_markup()
