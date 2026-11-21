@@ -24,12 +24,7 @@ class StudentMarks(TypedDict):
 
 CLASS_MARKS_STATE_KEY = "class_marks_snapshot"
 CLASS_MARKS_PAGE_SIZE = 3
-GRADE_BADGES = {
-    5: "🟢",
-    4: "🟡",
-    3: "🟠",
-    2: "🔴",
-}
+GRADE_BADGES = {5: "🟢", 4: "🟡", 3: "🟠", 2: "🔴", 1: "⚫"}
 
 
 def _group_class_marks(rows: list[Row]) -> list[StudentMarks]:
@@ -57,27 +52,35 @@ def _group_class_marks(rows: list[Row]) -> list[StudentMarks]:
 
 
 def _render_class_marks_page(
-    students: list[dict[str, object]], page: int
+    students: list[StudentMarks], page: int
 ) -> tuple[str, InlineKeyboardMarkup]:
-    total_pages = max(1, math.ceil(len(students) / CLASS_MARKS_PAGE_SIZE))
-    page = max(0, min(page, total_pages - 1))
+    total_pages: int = max(1, math.ceil(len(students) / CLASS_MARKS_PAGE_SIZE))
+    page: int = max(0, min(page, total_pages - 1))
 
-    start = page * CLASS_MARKS_PAGE_SIZE
-    page_students = students[start : start + CLASS_MARKS_PAGE_SIZE]
+    start: int = page * CLASS_MARKS_PAGE_SIZE
+    page_students: list[StudentMarks] = students[start : start + CLASS_MARKS_PAGE_SIZE]
     blocks: list[str] = []
 
     for student in page_students:
-        raw_name = student["name"].strip()
+        raw_name: str = student["name"].strip()
+        subjects: list[StudentMarks] = student["subjects"]
+        finals: list[int] = []
         subject_lines: list[str] = []
 
-        for subject in student["subjects"]:
-            subject_name = html.escape(subject["name"])
-            score = subject["score"]
-            grade = math.floor(score + 0.5)
-            badge = GRADE_BADGES[grade]
+        for subject in subjects:
+            subject_name: str = html.escape(subject["name"])
+            score: float = subject["score"]
+            final: int = math.floor(score + 0.5)
+            badge: str = GRADE_BADGES[final]
+
+            finals.append(final)
             subject_lines.append(
-                f"{badge} {subject_name} — <code>{score:.2f}</code> → <b>{grade}</b>"
+                f"{badge} {subject_name} — <code>{score:.2f}</code> → <b>{final}</b>"
             )
+
+        subject_lines.append(
+            f"🏅 <b>Итоговый средний балл:</b> {sum(finals) / len(finals):.2f}"
+        )
 
         if raw_name.lower() == "аноним":
             header = "🕵️ <b>Аноним</b>"

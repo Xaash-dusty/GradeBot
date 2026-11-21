@@ -4,13 +4,7 @@ from typing import TypedDict
 
 from aiosqlite import Row
 
-GRADE_LABELS: dict[int, str] = {
-    5: "Пятерок",
-    4: "Четверок",
-    3: "Троек",
-    2: "Двоек",
-    1: "Единиц",
-}
+GRADE_LABELS = {5: "Пятерок", 4: "Четверок", 3: "Троек", 2: "Двоек", 1: "Единиц"}
 
 
 class SubjectMarksStatistics(TypedDict):
@@ -362,7 +356,7 @@ def get_personal_final_info(rows: list[Row]) -> str:
         status_line = "\n✨ <b>Статус:</b> Идешь на хорошиста!"
 
     blocks.append(
-        f"🏅 <b>Средний итоговый балл:</b> {avg_final_grade:.2f}{status_line}"
+        f"🏅 <b>Итоговый средний балл:</b> {avg_final_grade:.2f}{status_line}"
     )
 
     stats_lines: list[str] = [
