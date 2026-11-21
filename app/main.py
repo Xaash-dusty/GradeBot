@@ -24,6 +24,7 @@ from app.middlewares.auth import AuthMiddleware
 from app.middlewares.msg_logging import MessageLoggingMiddleware
 from app.middlewares.smart_reply import SmartReplyMiddleware
 from app.middlewares.user import UserCheckMiddleware
+from app.services.migration import run_migrations
 from app.services.school_sync import periodic_update
 
 bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
@@ -39,6 +40,7 @@ async def main():
         db.row_factory = aiosqlite.Row
 
         await init_db(db=db)
+        await run_migrations(db=db)
         asyncio.create_task(periodic_update(db=db, interval=120))
 
         dp.message.outer_middleware(UserCheckMiddleware(db))
