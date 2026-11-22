@@ -22,7 +22,11 @@ router = Router()
 @router.callback_query(F.data == "comment_menu", StateFilter(None))
 async def cmd_comment_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     await reply(
-        text="<b>Отзывы</b>\n\nВыбери действие в меню ниже", markup=comment_menu()
+        text=(
+            "<b>Отзывы</b>\n\nТы можешь оставить свои отзывы и пожелания,"
+            " а также удалить свои оставленные отзывы"
+        ),
+        markup=comment_menu(),
     )
 
 

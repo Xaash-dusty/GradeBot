@@ -81,9 +81,17 @@ def comment_list_kb():
     builder = InlineKeyboardBuilder()
 
     builder.add(
-        InlineKeyboardButton(text="Управление отзывами", callback_data="comment_panel")
+        InlineKeyboardButton(
+            text="Управление отзывами",
+            callback_data="comment_panel",
+            style=ButtonStyle.SUCCESS,
+        )
     )
-    builder.add(InlineKeyboardButton(text="Данные", callback_data="data"))
+    builder.add(
+        InlineKeyboardButton(
+            text="Данные", callback_data="data", style=ButtonStyle.DANGER
+        )
+    )
 
     builder.adjust(1)
     return builder.as_markup()

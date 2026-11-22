@@ -79,7 +79,7 @@ def _render_class_marks_page(
             )
 
         subject_lines.append(
-            f"🏅 <b>Итоговый средний балл:</b> {sum(finals) / len(finals):.2f}"
+            f"\n🏅 <b>Итоговый средний балл:</b> {sum(finals) / len(finals):.2f}"
         )
 
         if raw_name.lower() == "аноним":
@@ -88,14 +88,14 @@ def _render_class_marks_page(
             link: str = hlink(raw_name, f"tg://user?id={student['tg_id']}")
             header = f"👤 <b>{link}</b>"
 
-        card = f"<blockquote>{header}\n" + "\n".join(subject_lines) + "</blockquote>"
+        card = f"<blockquote>{header}\n{'\n'.join(subject_lines)}</blockquote>"
         blocks.append(card)
 
     text = (
         f"📊 <b>Оценки класса</b>  <code>Стр. {page + 1}/{total_pages}</code>\n"
         "<i>Нажми на имя, чтобы открыть профиль</i>\n\n"
         + "\n".join(blocks)
-        + "\n<i>В списке только ученики с привязанным аккаунтом</i>"
+        + "\n<i>В списке только ученики зарегистрированные в боте</i>"
     )
 
     return text, class_all_marks_kb(page, total_pages)

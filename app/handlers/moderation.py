@@ -32,14 +32,21 @@ router.callback_query.filter(RoleFilter(allowed_roles=["admin", "moder"]))
 @router.message(Command("moder"), StateFilter(None))
 @router.callback_query(F.data == "moder_panel", StateFilter(None))
 async def cmd_moder(event: Message | CallbackQuery, reply: ReplyFunc):
-    await reply(text="<b>Управление</b>\n\nВыбери действие ниже", markup=moder_panel())
+    await reply(
+        text=(
+            "<b>Управление</b>\n\nТы можешь управлять аккаунтами пользователей и отзывами, а также "
+            "просматривать данные об учениках, пользователях и отзывах\n\n"
+            "Выбери действие, которое хочешь сделать или открой панель для просмотра данных."
+        ),
+        markup=moder_panel(),
+    )
 
 
 @router.callback_query(F.data == "comment_panel", StateFilter(None))
 async def cb_comment_panel(callback: CallbackQuery, role: str):
     await callback.answer()
     await callback.message.edit_text(
-        "<b>Управление отзывами</b>\n\nВыбери действие ниже",
+        "<b>Управление отзывами</b>\n\nУдаляй и просматривай оставленные отзывы сколько угодно.",
         reply_markup=comment_moderation_panel(role),
     )
 
@@ -203,7 +210,7 @@ async def unban_tg_id(message: Message, state: FSMContext, db: Connection):
 async def cb_data(callback: CallbackQuery, role: str):
     await callback.answer()
     await callback.message.edit_text(
-        "<b>Данные</b>\n\nВыбери, что ты хочешь узнать",
+        "<b>Данные</b>\n\nЗдесь представлена вся доступная тебе информация\n\nВыбирай нужный раздел.",
         reply_markup=receiving_data_kb(role=role),
     )
 

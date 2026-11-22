@@ -28,7 +28,14 @@ router.callback_query.filter(RoleFilter(allowed_roles=["admin"]))
 @router.message(Command("admin"), StateFilter(None))
 @router.callback_query(F.data == "admin_panel", StateFilter(None))
 async def cmd_admin(event: Message | CallbackQuery, reply: ReplyFunc):
-    await reply(text="<b>Управление</b>\n\nВыбери действие ниже", markup=admin_panel())
+    await reply(
+        text=(
+            "<b>Управление</b>\n\nТы можешь управлять аккаунтами пользователей и отзывами, а также "
+            "просматривать данные об учениках, пользователях и отзывах\n\n"
+            "Выбери действие, которое хочешь сделать или открой панель для просмотра данных."
+        ),
+        markup=admin_panel(),
+    )
 
 
 @router.callback_query(F.data == "set_role", StateFilter(None))
