@@ -31,11 +31,10 @@ if DNEVNIK_API_TOKEN is None:
 HEADERS = {"Access-Token": DNEVNIK_API_TOKEN}
 
 
-async def auto_update_db(db: Connection) -> None:
+async def auto_update_db(db: Connection) -> tuple[bool, float]:
     """Automatic update of all tables"""
+    start = time.perf_counter()
     try:
-        start = time.perf_counter()
-
         async with aiohttp.ClientSession(
             base_url="https://api.dnevnik.ru/v2.0/",
             headers=HEADERS,
@@ -61,26 +60,57 @@ async def auto_update_db(db: Connection) -> None:
         await update_marks(db=db, marks=marks)
 
     except aiohttp.ClientResponseError as e:
+        elapsed = time.perf_counter() - start
         logger.exception(
             f"API вернул HTTP-ошибку {e.status} по url {e.request_info.url}"
         )
+        return False, elapsed
 
-    except (TimeoutError, aiohttp.ClientError, aiohttp.ClientConnectionError):
-        logger.exception("Ошибка соединения с API")
+    except (TimeoutError, aiohttp.ClientError, aiohttp.ClientConnectionError) as e:
+        elapsed = time.perf_counter() - start
+        logger.warning(f"Ошибка соединения с API: {e}")
+        return False, elapsed
 
     except (TypeError, ValueError, KeyError):
+        elapsed = time.perf_counter() - start
         logger.exception("Некорректные данные от API")
+        return False, elapsed
 
     except Exception:
+        elapsed = time.perf_counter() - start
         logger.exception("Неожиданная ошибка при обновлении БД")
+        return False, elapsed
 
-    else:
-        logger.info(
-            f"Database was updated. The update took {time.perf_counter() - start:.2f}s"
-        )
+    elapsed = time.perf_counter() - start
+    logger.debug(f"Database was updated. The update took {elapsed:.2f}s")
+    return True, elapsed
 
 
 async def periodic_update(db: Connection, interval: int) -> None:
+    success_count = 0
+    error_count = 0
+    total_time = 0.0
+    last_report_time = time.monotonic()
+
     while True:
-        await auto_update_db(db=db)
+        is_ok, elapsed = await auto_update_db(db=db)
+
+        if is_ok:
+            success_count += 1
+            total_time += elapsed
+        else:
+            error_count += 1
+
+        now = time.monotonic()
+        if now - last_report_time >= 3600:
+            avg_time = (total_time / success_count) if success_count > 0 else 0.0
+            logger.info(
+                f"Сводка синхронизации БД за час: успешно — {success_count}, "
+                f"ошибок — {error_count}, среднее время — {avg_time:.2f}s"
+            )
+            success_count = 0
+            error_count = 0
+            total_time = 0.0
+            last_report_time = now
+
         await asyncio.sleep(interval)

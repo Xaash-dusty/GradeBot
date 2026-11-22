@@ -11,8 +11,8 @@ async def run_migrations(db: Connection):
         current_version = row[0]
 
     if current_version < 1:
-        logger.debug(f"Текущая версия БД — {current_version}")
-        logger.debug("Запуск миграции БД до версии 1...")
+        logger.info(f"Текущая версия БД — {current_version}")
+        logger.info("Запуск миграции БД до версии 1...")
         await db.executescript("""
             PRAGMA foreign_keys=off;
             BEGIN TRANSACTION;
