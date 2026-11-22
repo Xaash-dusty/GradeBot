@@ -30,7 +30,7 @@ async def cmd_comment_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     )
 
 
-@router.callback_query(F.data == "my_comments")
+@router.callback_query(F.data == "my_comments", StateFilter(None))
 async def cb_my_comments(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_comments(db=db, tg_id=callback.from_user.id)
 

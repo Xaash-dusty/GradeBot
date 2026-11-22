@@ -206,7 +206,7 @@ async def unban_tg_id(message: Message, state: FSMContext, db: Connection):
         await state.clear()
 
 
-@router.callback_query(F.data == "data")
+@router.callback_query(F.data == "data", StateFilter(None))
 async def cb_data(callback: CallbackQuery, role: str):
     await callback.answer()
     await callback.message.edit_text(
@@ -215,7 +215,7 @@ async def cb_data(callback: CallbackQuery, role: str):
     )
 
 
-@router.callback_query(F.data == "user_list")
+@router.callback_query(F.data == "user_list", StateFilter(None))
 async def cb_user_list(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_users(db=db)
     blocks: list[str] = ["<b>Данные. Пользователи</b>"]
@@ -240,7 +240,7 @@ async def cb_user_list(callback: CallbackQuery, db: Connection):
     )
 
 
-@router.callback_query(F.data == "person_list")
+@router.callback_query(F.data == "person_list", StateFilter(None))
 async def cb_person_list(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_persons(db=db)
     blocks: list[str] = ["<b>Данные. Ученики</b>\n"]
@@ -256,7 +256,7 @@ async def cb_person_list(callback: CallbackQuery, db: Connection):
     )
 
 
-@router.callback_query(F.data == "ban_list")
+@router.callback_query(F.data == "ban_list", StateFilter(None))
 async def cb_ban_list(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_ban_list(db=db)
 
@@ -284,7 +284,7 @@ async def cb_ban_list(callback: CallbackQuery, db: Connection):
     )
 
 
-@router.callback_query(F.data == "comment_list")
+@router.callback_query(F.data == "comment_list", StateFilter(None))
 async def cb_comment_list(callback: CallbackQuery, db: Connection):
     rows: list[Row] = await get_comments(db=db)
 

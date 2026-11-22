@@ -1,5 +1,5 @@
 from aiogram import F, Router
-from aiogram.filters import Command
+from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from aiosqlite import Connection
@@ -12,8 +12,8 @@ from app.texts.works import get_class_works_page, get_personal_works_page
 router = Router()
 
 
-@router.message(Command("works"))
-@router.callback_query(F.data == "works_menu")
+@router.message(Command("works"), StateFilter(None))
+@router.callback_query(F.data == "works_menu", StateFilter(None))
 async def cmd_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Работы</b>\n\n"
@@ -23,8 +23,8 @@ async def cmd_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     await reply(text=text, markup=main_works_menu())
 
 
-@router.message(Command("my_works"))
-@router.callback_query(F.data.startswith("personal_works_menu"))
+@router.message(Command("my_works"), StateFilter(None))
+@router.callback_query(F.data.startswith("personal_works_menu"), StateFilter(None))
 async def cmd_personal_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Твои работы</b>\n\n"
@@ -39,7 +39,7 @@ async def cmd_personal_works_menu(event: Message | CallbackQuery, reply: ReplyFu
     await reply(text=text, markup=personal_works_menu(), edit=edit)
 
 
-@router.callback_query(PersonalWorksPag.filter())
+@router.callback_query(PersonalWorksPag.filter(), StateFilter(None))
 async def cb_personal_works(
     callback: CallbackQuery,
     callback_data: PersonalWorksPag,
@@ -72,8 +72,8 @@ async def cb_personal_works(
     await callback.answer()
 
 
-@router.message(Command("class_works"))
-@router.callback_query(F.data.startswith("class_works_menu"))
+@router.message(Command("class_works"), StateFilter(None))
+@router.callback_query(F.data.startswith("class_works_menu"), StateFilter(None))
 async def cmd_class_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Работы класса</b>\n\n"
@@ -88,7 +88,7 @@ async def cmd_class_works_menu(event: Message | CallbackQuery, reply: ReplyFunc)
     await reply(text=text, markup=class_works_menu(), edit=edit)
 
 
-@router.callback_query(ClassWorksPag.filter())
+@router.callback_query(ClassWorksPag.filter(), StateFilter(None))
 async def cb_class_works(
     callback: CallbackQuery,
     callback_data: ClassWorksPag,

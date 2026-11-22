@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from aiogram import F, Router
-from aiogram.filters import Command
+from aiogram.filters import Command, StateFilter
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
 
@@ -17,8 +17,8 @@ router.message.middleware(GetProfileDataMiddleware())
 router.callback_query.middleware(GetProfileDataMiddleware())
 
 
-@router.message(Command("profile"))
-@router.callback_query(F.data == "profile")
+@router.message(Command("profile"), StateFilter(None))
+@router.callback_query(F.data == "profile", StateFilter(None))
 async def cmd_profile(
     event: Message | CallbackQuery,
     reply: ReplyFunc,
@@ -32,8 +32,8 @@ async def cmd_profile(
     await reply(text=text, markup=profile_kb(is_anon))
 
 
-@router.message(Command("anon"))
-@router.callback_query(F.data == "anonymize")
+@router.message(Command("anon"), StateFilter(None))
+@router.callback_query(F.data == "anonymize", StateFilter(None))
 async def cb_anonymize_confirm(
     event: Message | CallbackQuery,
     reply: ReplyFunc,
@@ -63,7 +63,7 @@ async def cb_anonymize_confirm(
     )
 
 
-@router.callback_query(F.data.startswith("anonymize:"))
+@router.callback_query(F.data.startswith("anonymize:"), StateFilter(None))
 async def cb_anonymize(
     callback: CallbackQuery,
     name: str,
@@ -101,8 +101,8 @@ async def cb_anonymize(
     await callback.message.edit_text(text, reply_markup=profile_kb(is_anon=True))
 
 
-@router.message(Command("deanon"))
-@router.callback_query(F.data == "deanonymize")
+@router.message(Command("deanon"), StateFilter(None))
+@router.callback_query(F.data == "deanonymize", StateFilter(None))
 async def cb_deanonymize_confirm(
     event: Message | CallbackQuery,
     reply: ReplyFunc,
@@ -132,7 +132,7 @@ async def cb_deanonymize_confirm(
     )
 
 
-@router.callback_query(F.data.startswith("deanonymize:"))
+@router.callback_query(F.data.startswith("deanonymize:"), StateFilter(None))
 async def cb_deanonymize(
     callback: CallbackQuery,
     name: str,

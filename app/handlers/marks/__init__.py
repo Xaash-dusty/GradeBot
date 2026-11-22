@@ -7,7 +7,7 @@ from .overview import router as overview_router
 router = Router()
 
 router.include_routers(
+    subject_router,
     overview_router,
     final_router,
-    subject_router,
 )
