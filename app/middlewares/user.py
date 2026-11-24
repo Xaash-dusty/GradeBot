@@ -6,9 +6,9 @@ from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message, TelegramObject, User
 from aiosqlite import Connection, Row
 
-from app.admin_notifier import notify_admin
 from app.database.users.bans import get_ban_info, is_banned
 from app.database.users.registration import is_new_user, remember_user
+from app.notifications import notify_admin
 
 logger = logging.getLogger(__name__)
 

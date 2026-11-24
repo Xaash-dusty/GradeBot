@@ -3,6 +3,7 @@ import logging
 import time
 
 import aiohttp
+from aiogram import Bot
 from aiosqlite import Connection
 
 from app.api.dnevnik import (
@@ -21,6 +22,7 @@ from app.database.school.update import (
     update_work_types,
     update_works,
 )
+from app.notifications import deleted_mark_notify, new_mark_notify, notify_admin
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +33,9 @@ if DNEVNIK_API_TOKEN is None:
 HEADERS = {"Access-Token": DNEVNIK_API_TOKEN}
 
 
-async def auto_update_db(db: Connection) -> tuple[bool, float]:
+async def update_db(
+    db: Connection, bot: Bot | None = None, silent: bool = False
+) -> tuple[bool, float]:
     """Automatic update of all tables"""
     start = time.perf_counter()
     try:
@@ -57,7 +61,23 @@ async def auto_update_db(db: Connection) -> tuple[bool, float]:
         await update_lessons(db=db, lessons=lessons_and_works[0])
         await update_work_types(db=db, work_types=work_types)
         await update_works(db=db, works=lessons_and_works[1])
-        await update_marks(db=db, marks=marks)
+
+        marks_result = await update_marks(db=db, marks=marks)
+        if marks_result.is_aborted:
+            logger.warning(
+                "API вернул пустой список оценок, обновление marks пропущено"
+            )
+            if bot is not None:
+                await notify_admin(
+                    bot=bot,
+                    text="API Дневника вернул пустой список оценок. Массовое удаление предотвращено.",
+                )
+        elif not silent:
+            for mark_info in marks_result.deleted:
+                await deleted_mark_notify(bot=bot, mark=mark_info)
+
+            for mark_info in marks_result.upserted:
+                await new_mark_notify(bot=bot, mark=mark_info)
 
     except aiohttp.ClientResponseError as e:
         elapsed = time.perf_counter() - start
@@ -86,14 +106,27 @@ async def auto_update_db(db: Connection) -> tuple[bool, float]:
     return True, elapsed
 
 
-async def periodic_update(db: Connection, interval: int) -> None:
-    success_count = 0
-    error_count = 0
+async def periodic_update(
+    db: Connection, interval: int, bot: Bot | None = None
+) -> None:
+    success_count = error_count = 0
     total_time = 0.0
     last_report_time = time.monotonic()
 
+    # Первичная тихая синхронизация с паузой при сбоях
     while True:
-        is_ok, elapsed = await auto_update_db(db=db)
+        is_start_ok, _ = await update_db(db=db, bot=bot, silent=True)
+        if is_start_ok:
+            break
+        logger.warning(
+            f"Первичная синхронизация не удалась, повтор через {10}с..."
+        )
+        await asyncio.sleep(10)
+
+    await asyncio.sleep(interval)
+
+    while True:
+        is_ok, elapsed = await update_db(db=db, bot=bot)
 
         if is_ok:
             success_count += 1

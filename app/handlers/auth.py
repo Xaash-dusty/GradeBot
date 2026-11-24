@@ -5,11 +5,11 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, User
 from aiosqlite import Connection
 
-from app.admin_notifier import notify_admin
 from app.database.exceptions import AlreadyBanError, CreateAccountError
 from app.database.users.accounts import create_account, has_person_account
 from app.database.users.bans import ban_user
 from app.database.users.credentials import get_person_id_by_password
+from app.notifications import notify_admin
 from app.states.auth import AuthState
 
 logger = logging.getLogger(__name__)

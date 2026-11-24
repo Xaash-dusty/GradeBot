@@ -6,9 +6,9 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 
-from app.admin_notifier import notify_admin
 from app.config import BOT_TOKEN, DB_DIR
 from app.logging_config import setup_logging
+from app.notifications import notify_admin
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ async def main():
 
         await init_db(db=db)
         await run_migrations(db=db)
-        asyncio.create_task(periodic_update(db=db, interval=120))
+        asyncio.create_task(periodic_update(db=db, bot=bot, interval=120))
 
         dp.message.outer_middleware(UserCheckMiddleware(db))
         dp.callback_query.outer_middleware(UserCheckMiddleware(db))
@@ -58,7 +58,7 @@ async def main():
         dp.message.middleware(AuthMiddleware())
         dp.callback_query.middleware(AuthMiddleware())
 
-        await notify_admin(bot=bot, text="Бот запущен. Для запуска /start")
+        await notify_admin(bot=bot, text="Бот запущен. Для вызова меню /start\nАдмин панель доступна ко команде /admin")
 
         await bot.delete_webhook(drop_pending_updates=True)
         await dp.start_polling(bot)

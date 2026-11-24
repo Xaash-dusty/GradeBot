@@ -1,4 +1,8 @@
+from dataclasses import dataclass
+
 from aiosqlite import Connection
+
+from app.database.school.catalog import MarkNotification, get_marks_notification_info
 
 
 async def update_persons(
@@ -63,19 +67,55 @@ async def update_works(db: Connection, works: list[tuple[int, int, int]]) -> Non
     await db.commit()
 
 
-async def update_marks(db: Connection, marks: list[tuple[int, int, int, int]]) -> None:
+@dataclass(slots=True)
+class UpdateMarksResult:
+    upserted: list[MarkNotification]
+    deleted: list[MarkNotification]
+    is_aborted: bool = False
+
+
+async def _delete_irrelevant_marks(
+    db: Connection, actual_ids: list[tuple[int]]
+) -> list[MarkNotification]:
     await db.execute(
         "CREATE TEMP TABLE IF NOT EXISTS temp_mark_ids (mark_id INTEGER PRIMARY KEY)"
     )
     await db.execute("DELETE FROM temp_mark_ids")
-
-    actual_ids = [(m[0],) for m in marks]
     await db.executemany("INSERT INTO temp_mark_ids (mark_id) VALUES (?)", actual_ids)
 
-    await db.execute("""
-        DELETE FROM marks 
+    async with db.execute("""
+        SELECT mark_id FROM marks 
         WHERE mark_id NOT IN (SELECT mark_id FROM temp_mark_ids)
-    """)
+    """) as cursor:
+        deleted_ids: list[int] = [row["mark_id"] for row in await cursor.fetchall()]
+
+    deleted_notifications: list[MarkNotification] = await get_marks_notification_info(
+        db=db, mark_ids=deleted_ids
+    )
+
+    if deleted_ids:
+        await db.execute("""
+            DELETE FROM marks 
+            WHERE mark_id NOT IN (SELECT mark_id FROM temp_mark_ids)
+        """)
+
+    await db.execute("DROP TABLE temp_mark_ids")
+    return deleted_notifications
+
+
+async def update_marks(
+    db: Connection, marks: list[tuple[int, int, int, int]]
+) -> UpdateMarksResult:
+    if not marks:
+        return UpdateMarksResult(upserted=[], deleted=[], is_aborted=True)
+
+    async with db.execute("SELECT mark_id, value FROM marks") as cursor:
+        old_values: dict[int, int] = {
+            row["mark_id"]: row["value"] for row in await cursor.fetchall()
+        }
+
+    actual_ids: list[tuple[int]] = [(m[0],) for m in marks]
+    deleted_notifications = await _delete_irrelevant_marks(db=db, actual_ids=actual_ids)
 
     upsert_query = """
     INSERT INTO marks (mark_id, person_id, work_id, value) VALUES (?, ?, ?, ?)
@@ -84,8 +124,22 @@ async def update_marks(db: Connection, marks: list[tuple[int, int, int, int]]) -
         value = excluded.value
     WHERE marks.work_id IS NOT excluded.work_id 
         OR marks.value IS NOT excluded.value
+    RETURNING mark_id
     """
-    await db.executemany(upsert_query, marks)
 
-    await db.execute("DROP TABLE temp_mark_ids")
+    changed_mark_ids: list[int] = []
+    for mark in marks:
+        async with db.execute(upsert_query, mark) as cursor:
+            row = await cursor.fetchone()
+            if row is not None:
+                changed_mark_ids.append(row["mark_id"])
+
+    upserted_notifications: list[MarkNotification] = await get_marks_notification_info(
+        db=db, mark_ids=changed_mark_ids, old_values=old_values
+    )
+
     await db.commit()
+    return UpdateMarksResult(
+        upserted=upserted_notifications,
+        deleted=deleted_notifications,
+    )

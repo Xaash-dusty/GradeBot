@@ -1,4 +1,5 @@
 import logging
+from dataclasses import dataclass
 
 from aiosqlite import Connection, Row
 
@@ -54,3 +55,61 @@ async def person_exists(db: Connection, person_id: int) -> bool:
         row = await cursor.fetchone()
 
     return row is not None
+
+
+@dataclass(slots=True)
+class MarkNotification:
+    telegram_id: int
+    student_name: str
+    subject: str
+    work_type: str
+    value: int
+    weight: int
+    lesson_date: str | None
+    old_value: int | None = None
+
+
+async def get_marks_notification_info(
+    db: Connection, mark_ids: list[int], old_values: dict[int, int] | None = None
+) -> list[MarkNotification]:
+    if not mark_ids:
+        return []
+
+    placeholders = ", ".join("?" for _ in mark_ids)
+    query = f"""
+    SELECT 
+        m.mark_id,
+        ua.telegram_id,
+        p.name AS student_name,
+        s.name AS subject,
+        wt.title AS work_type,
+        m.value,
+        wt.weight,
+        l.date AS lesson_date
+    FROM marks AS m
+        INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
+        INNER JOIN persons AS p ON p.person_id = m.person_id
+        INNER JOIN works AS w ON w.work_id = m.work_id
+        INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
+        INNER JOIN subjects AS s ON l.subject_id = s.subject_id
+        INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+    WHERE m.mark_id IN ({placeholders})
+    """
+
+    async with db.execute(query, mark_ids) as cursor:
+        rows = await cursor.fetchall()
+
+    old_map: dict[int, int] = old_values or {}
+    return [
+        MarkNotification(
+            telegram_id=row["telegram_id"],
+            student_name=row["student_name"],
+            subject=row["subject"],
+            work_type=row["work_type"],
+            value=row["value"],
+            weight=row["weight"],
+            lesson_date=row["lesson_date"],
+            old_value=old_map.get(row["mark_id"]),
+        )
+        for row in rows
+    ]
