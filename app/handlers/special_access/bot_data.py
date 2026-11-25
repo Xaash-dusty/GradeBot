@@ -1,8 +1,10 @@
 import html
+from datetime import datetime
 
 from aiogram import F, Router
 from aiogram.filters import StateFilter
 from aiogram.types import CallbackQuery
+from aiogram.utils.markdown import hlink
 from aiosqlite import Connection, Row
 
 from app.database.school.catalog import get_persons
@@ -37,14 +39,33 @@ async def cb_user_list(callback: CallbackQuery, db: Connection):
 
     for n, r in enumerate(rows, start=1):
         un: str | None = r["username"]
-        fn: str = r["first_name"][:10]
+        fn: str = r["first_name"].strip()
+        last_activity: str = datetime.fromisoformat(r["last_activity"]).strftime(
+            "%d.%m в %H:%M"
+        )
+
+        link_str = (
+            f"Тг юз: <b>@{un}</b>"
+            if un
+            else f"Тг имя: {hlink(fn, f'tg://user?id={r['tg_id']}')}"
+        )
+        acc_info = (
+            (
+                f"Имя: {r['name']}\n"
+                f"{'<b>Анонимный пользователь</b>\n' if r['is_anon'] else ''}"
+                f"Аккаунт создан {r['creation_date']}"
+            )
+            if r["name"]
+            else "Нет аккаунта в боте"
+        )
+        ban_str = f"\n❗ Забанен по причине '{r['cause']}'" if r["cause"] else ""
 
         blocks.append(
-            f"<b>{n}</b>. ID: <code>{r['tg_id']}</code>\n"
-            f"{fn.strip()} ({r['name']}) | {un if un else 'Нет юза'}\n"
-            f"Role: <b>{r['role']}</b> | <i>{'Забанен' if r['is_ban'] else 'Не забанен'}</i>\n"
-            f"Анонимность <b>{'вкл' if r['is_anon'] else 'выкл'}</b>\n"
-            f"Дата создания: {r['creation_date']}\nПоследняя активность {r['last_activity']}"
+            f"<b>{n}.</b> ID: <code>{r['tg_id']}</code>\n"
+            f"{link_str}\n"
+            f"Роль <b>{r['role']}</b>\n"
+            f"{acc_info}\n"
+            f"В последний раз был активен {last_activity}" + ban_str
         )
 
     await callback.answer()

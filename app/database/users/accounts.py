@@ -129,8 +129,7 @@ async def deanonymize_account(db: Connection, tg_id: int) -> None:
 async def get_users(db: Connection) -> list[Row]:
     query = """
     SELECT u.telegram_id AS tg_id, u.username, u.first_name, u.last_activity,
-        r.name AS role, p.name, ua.creation_date, uan.is_anon,
-        CASE WHEN b.id THEN 1 ELSE 0 END AS is_ban
+        r.name AS role, p.name, ua.creation_date, uan.is_anon, b.cause
     FROM users AS u
         LEFT JOIN user_accounts AS ua ON ua.telegram_id = u.telegram_id
         LEFT JOIN user_anon AS uan ON uan.telegram_id = u.telegram_id

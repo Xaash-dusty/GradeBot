@@ -11,11 +11,11 @@ from app.keyboards.works import class_works_kb, personal_works_kb
 
 PERSONAL_WORKS_STATE_KEY = "personal_works_snapshot"
 PERSONAL_CONTROLS_STATE_KEY = "personal_controls_snapshot"
-PERSONAL_WORKS_PAGE_SIZE = 7
+PERSONAL_WORKS_PAGE_SIZE = 8
 
 CLASS_WORKS_STATE_KEY = "class_works_snapshot"
 CLASS_CONTROLS_STATE_KEY = "class_controls_snapshot"
-CLASS_WORKS_PAGE_SIZE = 4
+CLASS_WORKS_PAGE_SIZE = 5
 
 GRADE_BADGES = {5: "🟢", 4: "🟡", 3: "🟠", 2: "🔴", 1: "⚫"}
 GRADE_LABELS = {5: "Пятерок", 4: "Четверок", 3: "Троек", 2: "Двоек", 1: "Единиц"}
@@ -24,9 +24,16 @@ GRADE_LABELS = {5: "Пятерок", 4: "Четверок", 3: "Троек", 2: 
 def _format_header(title: str, page: int, total_pages: int) -> str:
     msk_tz = timezone(timedelta(hours=3))
     today = datetime.now(tz=msk_tz).strftime("%d.%m")
+
+    page_count = pag_explanation = ""
+    if total_pages > 1:
+        page_count = f"  <code>Стр. {page + 1}/{total_pages}</code>"
+        pag_explanation = ". Листай их с помощью кнопок под сообщением"
+
     return (
-        f"📊 <b>{title}</b>  <code>Стр. {page + 1}/{total_pages}</code>\n"
-        f"📅 <i>Сегодня: {today}</i>"
+        f"📊 <b>{title}</b>{page_count}\n\n"
+        f"📅 <i>Сегодня: <b>{today}</b></i>\n"
+        f"Работы отсортированы по дате" + pag_explanation
     )
 
 
@@ -75,11 +82,11 @@ def _render_personal_works_page(
         subject: str = html.escape(work["subject"])
         work_type: str = html.escape(work["type"])
         mark: int = work["mark"]
-        weight: int = work['weight']
+        weight: int = work["weight"]
         badge: str = GRADE_BADGES[mark]
         title: str | None = _format_title(work["title"])
 
-        note = '❗ ' if weight > 1 else ''
+        note = "❗ " if weight > 1 else ""
         blocks.append(
             f"{badge} <b>{mark}</b> | <b>{subject}</b> · <code>{date}</code>\n"
             f"{note}Тип: <i>{work_type}</i> · Вес: <b>{work['weight']}</b>"

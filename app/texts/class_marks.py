@@ -27,6 +27,19 @@ CLASS_MARKS_PAGE_SIZE = 3
 GRADE_BADGES = {5: "🟢", 4: "🟡", 3: "🟠", 2: "🔴", 1: "⚫"}
 
 
+def _format_header(title: str, page: int, total_pages: int) -> str:
+    page_count = pag_explanation = ""
+    if total_pages > 1:
+        page_count = f"  <code>Стр. {page + 1}/{total_pages}</code>"
+        pag_explanation = ". Листай их с помощью кнопок под сообщением"
+
+    return (
+        f"📊 <b>{title}</b>{page_count}\n\n"
+        "В списке только ученики зарегистрированные в боте.\n"
+        f"Сортировка по итоговому среднему баллу{pag_explanation}"
+    )
+
+
 def _group_class_marks(rows: list[Row]) -> list[StudentMarks]:
     """Группирует оценки по ученикам для отображения и сохранения между страницами."""
     students: dict[int, StudentMarks] = {}
@@ -91,12 +104,8 @@ def _render_class_marks_page(
         card = f"<blockquote>{header}\n{'\n'.join(subject_lines)}</blockquote>"
         blocks.append(card)
 
-    text = (
-        f"📊 <b>Оценки класса</b>  <code>Стр. {page + 1}/{total_pages}</code>\n"
-        "<i>Нажми на имя, чтобы открыть профиль</i>\n\n"
-        + "\n".join(blocks)
-        + "\n<i>В списке только ученики зарегистрированные в боте</i>"
-    )
+    header: str = _format_header("Оценки класса", page, total_pages)
+    text = f"{header}\n\n" + "\n\n".join(blocks)
 
     return text, class_all_marks_kb(page, total_pages)
 
