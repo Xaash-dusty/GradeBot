@@ -125,7 +125,7 @@ async def on_personal_subject_msg(message: Message, db: Connection, reply: Reply
         await message.answer(text)
         return
 
-    await reply(text, reply_markup=kb)
+    await reply(text, markup=kb)
 
 
 @router.callback_query(PersonalSubjectCb.filter(F.subject))
