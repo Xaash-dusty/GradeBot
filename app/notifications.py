@@ -51,7 +51,8 @@ async def deleted_mark_notify(bot: Bot | None, mark: MarkNotification) -> None:
         f"🗑 <b>Оценка убрана</b>\n\n"
         f"Тебе убрали оценку <b>{mark.value}</b> по предмету <b>{mark.subject}</b>{weight_str}\n"
         f"📋 Тип работы: {_format_work_type(mark.work_type)}\n"
-        f"📅 Дата: {_format_date(mark.lesson_date)}\n"
+        f"📅 Дата: {_format_date(mark.lesson_date)}\n\n"
+        "Глянь свои последние оценки /my_works или сравни их с классом /class_works"
     )
     await _send_safe(bot=bot, chat_id=mark.telegram_id, text=text)
 
@@ -72,7 +73,9 @@ async def new_mark_notify(bot: Bot | None, mark: MarkNotification) -> None:
         message_line = f"Тебе поставили новую оценку{weight_str} <b>{mark.value}</b> по предмету <b>{mark.subject}</b>"
 
     text = (
-        f"{header}\n\n{message_line}\n📋 Тип работы: {_format_work_type(mark.work_type)}\n📅 Дата: {_format_date(mark.lesson_date)}\n\n"
-        "Ты можешь найти эту работу и сравнить результаты с классом здесь /class_works"
+        f"{header}\n\n{message_line}\n"
+        f"📋 Тип работы: {_format_work_type(mark.work_type)}\n"
+        f"📅 Дата: {_format_date(mark.lesson_date)}\n\n"
+        "Глянь свои последние оценки /my_works или сравни их с классом /class_works"
     )
     await _send_safe(bot=bot, chat_id=mark.telegram_id, text=text)

@@ -8,7 +8,7 @@ def admin_panel():
 
     builder.add(
         InlineKeyboardButton(
-            text="Забанить", callback_data="ban", style=ButtonStyle.DANGER
+            text="Забанить", callback_data="ban", style=ButtonStyle.SUCCESS
         )
     )
     builder.add(
@@ -32,11 +32,6 @@ def admin_panel():
     )
     builder.add(
         InlineKeyboardButton(
-            text="Остановить бота", callback_data="stop_bot", style=ButtonStyle.DANGER
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
             text="Управление отзывами",
             callback_data="comment_panel",
             style=ButtonStyle.DANGER,
@@ -44,7 +39,7 @@ def admin_panel():
     )
     builder.add(
         InlineKeyboardButton(
-            text="Данные", callback_data="data", style=ButtonStyle.PRIMARY
+            text="Данные", callback_data="data", style=ButtonStyle.DANGER
         )
     )
 
@@ -57,7 +52,7 @@ def moder_panel():
 
     builder.add(
         InlineKeyboardButton(
-            text="Забанить", callback_data="ban", style=ButtonStyle.DANGER
+            text="Забанить", callback_data="ban", style=ButtonStyle.SUCCESS
         )
     )
     builder.add(
@@ -76,7 +71,7 @@ def moder_panel():
     )
     builder.add(
         InlineKeyboardButton(
-            text="Данные", callback_data="data", style=ButtonStyle.PRIMARY
+            text="Данные", callback_data="data", style=ButtonStyle.DANGER
         )
     )
 
@@ -141,12 +136,14 @@ def retry_change_role_kb():
     return builder.as_markup()
 
 
-def retry_ban_kb(role: str):
+def _retry_moderation_kb(action_callback: str, role: str):
     builder = InlineKeyboardBuilder()
 
     builder.add(
         InlineKeyboardButton(
-            text="Попробовать снова", callback_data="ban", style=ButtonStyle.SUCCESS
+            text="Попробовать снова",
+            callback_data=action_callback,
+            style=ButtonStyle.SUCCESS,
         )
     )
     builder.add(
@@ -159,23 +156,11 @@ def retry_ban_kb(role: str):
 
     builder.adjust(1)
     return builder.as_markup()
+
+
+def retry_ban_kb(role: str):
+    return _retry_moderation_kb("ban", role)
 
 
 def retry_unban_kb(role: str):
-    builder = InlineKeyboardBuilder()
-
-    builder.add(
-        InlineKeyboardButton(
-            text="Попробовать снова", callback_data="unban", style=ButtonStyle.SUCCESS
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text="Панель управления",
-            callback_data=f"{'admin' if role == 'admin' else 'moder'}_panel",
-            style=ButtonStyle.DANGER,
-        )
-    )
-
-    builder.adjust(1)
-    return builder.as_markup()
+    return _retry_moderation_kb("unban", role)

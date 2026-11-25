@@ -9,6 +9,7 @@ from app.database.exceptions import AlreadyBanError, CreateAccountError
 from app.database.users.accounts import create_account, has_person_account
 from app.database.users.bans import ban_user
 from app.database.users.credentials import get_person_id_by_password
+from app.middlewares.smart_reply import ReplyFunc
 from app.notifications import notify_admin
 from app.states.auth import AuthState
 
@@ -17,13 +18,15 @@ router = Router()
 
 
 @router.message(AuthState.waiting_for_password, F.text, ~F.text.startswith("/"))
-async def on_password(message: Message, state: FSMContext, db: Connection):
-    if len(message.text.strip()) != 8:
-        await message.answer("Пароль должен состоят из 8 символов\n\nОжидаю пароль...")
+async def on_password(
+    message: Message, state: FSMContext, db: Connection, reply: ReplyFunc
+):
+    password: str = message.text.strip()
+    if len(password) != 8:
+        await message.answer("Пароль должен состоять из 8 символов\n\nОжидаю пароль...")
         return
 
     user: User | None = message.from_user
-    password: str = message.text
     person_id: int | None = await get_person_id_by_password(db=db, password=password)
 
     if person_id is None:
@@ -79,13 +82,12 @@ async def on_password(message: Message, state: FSMContext, db: Connection):
             "Не удалось создать аккаунт по неизвестной причине\n\nПопробуй еще раз или обратись ко мне @Xaash_dusty"
         )
     else:
-        await message.answer(
-            "Аккаунт создан, теперь ты можешь отслеживать свои оценки, сравнивать их с оценками одноклассников и многое другое\n\nДля более подробной информации /help"
-        )
         await notify_admin(
             bot=message.bot, text=f"{user.mention_html('Пользователь')} создал аккаунт"
         )
-        await state.clear()
+        await reply(
+            "Аккаунт создан, теперь ты можешь отслеживать свои оценки, сравнивать их с оценками одноклассников и многое другое\n\nДля более подробной информации /help"
+        )
 
 
 @router.message(AuthState.waiting_for_password)
@@ -94,11 +96,12 @@ async def on_invalid_password(message: Message, state: FSMContext):
     remains: int = 3 - data["attempt"]
     if message.text is not None and message.text.startswith("/"):
         await message.answer(
-            f"В данный момент комнады недоступны. Сначала ты должен ввести пароль. Осталось попыток: {remains}\n"
+            f"В данный момент команды недоступны. Сначала ты должен ввести пароль. Осталось попыток: {remains}\n"
             "Если возникли трудности, то напиши мне @Xaash_dusty\n\n"
             "Ожидаю пароль..."
         )
         return
+
     await message.answer(
         f"Ты должен ввести 8-значный пароль. Осталось попыток: {remains}\n"
         "Если возникли трудности, то напиши мне @Xaash_dusty\n\n"

@@ -2,6 +2,8 @@ from aiogram.enums import ButtonStyle
 from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
+from app.callbacks.subject import ClassSubjectCb, PersonalSubjectCb
+
 
 def main_marks_menu():
     builder = InlineKeyboardBuilder()
@@ -48,7 +50,7 @@ def personal_marks_menu():
     builder.add(
         InlineKeyboardButton(
             text="Оценки по предмету",
-            callback_data="personal_subject",
+            callback_data=PersonalSubjectCb().pack(),
             style=ButtonStyle.PRIMARY,
         )
     )
@@ -82,7 +84,7 @@ def class_marks_menu():
     builder.add(
         InlineKeyboardButton(
             text="Оценки по предмету",
-            callback_data="class_subject",
+            callback_data=ClassSubjectCb().pack(),
             style=ButtonStyle.PRIMARY,
         )
     )

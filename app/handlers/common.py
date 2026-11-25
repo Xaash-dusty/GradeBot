@@ -1,5 +1,5 @@
 from aiogram import F, Router
-from aiogram.filters import Command, StateFilter
+from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
 from app.keyboards.common import main_menu
@@ -8,8 +8,8 @@ from app.middlewares.smart_reply import ReplyFunc
 router = Router()
 
 
-@router.message(Command("start", "home"), StateFilter(None))
-@router.callback_query(F.data == "home", StateFilter(None))
+@router.message(Command("start", "home"))
+@router.callback_query(F.data == "home")
 async def cmd_start(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Главное меню</b>\n\n"
@@ -24,8 +24,8 @@ async def cmd_start(event: Message | CallbackQuery, reply: ReplyFunc):
     await reply(text=text, markup=main_menu())
 
 
-@router.message(Command("help"), StateFilter(None))
-async def cmd_help(message: Message):
+@router.message(Command("help"))
+async def cmd_help(message: Message, reply: ReplyFunc):
     text = (
         "<b>Справка</b>\n\n"
         "📚 <b>Оценки</b>\n"
@@ -53,4 +53,4 @@ async def cmd_help(message: Message):
         "Остались вопросы или возникли проблемы? "
         "Напиши мне @Xaash_dusty"
     )
-    await message.answer(text)
+    await reply(text)

@@ -3,14 +3,18 @@ from typing import Any, Protocol
 
 from aiogram import BaseMiddleware
 from aiogram.exceptions import TelegramBadRequest
+from aiogram.fsm.context import FSMContext
 from aiogram.types import (
     CallbackQuery,
     InlineKeyboardMarkup,
     Message,
     ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
     TelegramObject,
     User,
 )
+
+from app.states.marks import ClassSubjectState, PersonalSubjectState
 
 
 class ReplyFunc(Protocol):
@@ -34,19 +38,46 @@ class SmartReplyMiddleware(BaseMiddleware):
         if not user:
             return await handler(event, data)
 
+        state: FSMContext | None = data.get("state")
+
+        async def _clear():
+            if not state:
+                return
+
+            current_state: str = await state.get_state()
+
+            if current_state not in (
+                ClassSubjectState.waiting_for_subject.state,
+                PersonalSubjectState.waiting_for_subject.state,
+            ):
+                await state.clear()
+                return
+
+            if isinstance(event, Message):
+                await event.answer("Выбор предмета завершён", reply_markup=ReplyKeyboardRemove())
+            elif isinstance(event, CallbackQuery) and isinstance(
+                event.message, Message
+            ):
+                await event.message.answer(
+                    "Выбор предмета завершён", reply_markup=ReplyKeyboardRemove()
+                )
+            await state.clear()
+
         async def reply(
             text: str,
             markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | None = None,
-            edit: bool = True,
+            do_edit: bool = True,
             **kwargs,
         ) -> Message | bool | None:
             if isinstance(event, Message):
+                await _clear()
                 return await event.answer(text, reply_markup=markup, **kwargs)
 
             if isinstance(event, CallbackQuery):
                 await event.answer()
                 if isinstance(event.message, Message):
-                    if not edit:
+                    if not do_edit:
+                        await _clear()
                         return await event.message.answer(
                             text, reply_markup=markup, **kwargs
                         )

@@ -1,4 +1,5 @@
 from aiogram import F, Router
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 router = Router()
@@ -20,10 +21,15 @@ async def on_unknown_msg(message: Message):
 
 @router.message()
 @router.callback_query()
-async def handle_all(event: Message | CallbackQuery):
-    if isinstance(event, Message):
-        await event.answer(
-            "Понятия не имею, что это значит\n\nДля вызова инструкций /help"
-        )
-    else:
-        await event.answer(f"Я не знаю что делать с колбэком {event.data}")
+async def handle_all(event: Message | CallbackQuery, state: FSMContext):
+    current_state = await state.get_state()
+    if isinstance(event, CallbackQuery):
+        if current_state is not None:
+            await event.answer(
+                "Сначала заверши текущее действие или введи /cancel", show_alert=True
+            )
+        else:
+            await event.answer("Эта кнопка больше не актуальна", show_alert=True)
+        return
+
+    await event.answer("Понятия не имею, что это значит\n\nДля вызова инструкций /help")

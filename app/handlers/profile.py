@@ -17,8 +17,8 @@ router.message.middleware(GetProfileDataMiddleware())
 router.callback_query.middleware(GetProfileDataMiddleware())
 
 
-@router.message(Command("profile"), StateFilter(None))
-@router.callback_query(F.data == "profile", StateFilter(None))
+@router.message(Command("profile"))
+@router.callback_query(F.data == "profile")
 async def cmd_profile(
     event: Message | CallbackQuery,
     reply: ReplyFunc,
@@ -32,17 +32,26 @@ async def cmd_profile(
     await reply(text=text, markup=profile_kb(is_anon))
 
 
-@router.message(Command("anon"), StateFilter(None))
-@router.callback_query(F.data == "anonymize", StateFilter(None))
-async def cb_anonymize_confirm(
+@router.message(Command("anon", "deanon"), StateFilter(None))
+@router.callback_query(F.data.in_({"anonymize", "deanonymize"}), StateFilter(None))
+async def cb_anon_toggle_confirm(
     event: Message | CallbackQuery,
     reply: ReplyFunc,
     is_anon: bool,
     remaining_time: timedelta | None,
 ):
-    if is_anon:
+    want_anon = (
+        event.text == "/anon"
+        if isinstance(event, Message)
+        else event.data == "anonymize"
+    )
+
+    if want_anon == is_anon:
+        status = "включена" if is_anon else "выключена"
+        cmd = "/deanon" if is_anon else "/anon"
+        action = "выключить" if is_anon else "включить"
         await event.answer(
-            "Невозможно включить анонимность, т.к. она уже включена\nЧтобы выключить /deanon"
+            f"Невозможно {action} анонимность, т.к. она уже {status}\nЧтобы {action} {cmd}"
         )
         return
 
@@ -57,14 +66,20 @@ async def cb_anonymize_confirm(
             )
         return
 
-    await reply(
-        text="Ты уверен что хочешь включить анонимность? Другие пользователи не смогут увидеть твое имя",
-        markup=confirm_kb(on_yes="anonymize:confirm", on_no="anonymize:cancel"),
-    )
+    if want_anon:
+        text = "Ты уверен, что хочешь включить анонимность? Другие пользователи не смогут увидеть твое имя"
+        markup = confirm_kb(on_yes="anonymize:confirm", on_no="anonymize:cancel")
+    else:
+        text = "Ты уверен, что хочешь выключить анонимность? Другие пользователи смогут увидеть твое имя"
+        markup = confirm_kb(on_yes="deanonymize:confirm", on_no="deanonymize:cancel")
+
+    await reply(text=text, markup=markup)
 
 
-@router.callback_query(F.data.startswith("anonymize:"), StateFilter(None))
-async def cb_anonymize(
+@router.callback_query(
+    F.data.startswith(("anonymize:", "deanonymize:")), StateFilter(None)
+)
+async def cb_anon_toggle_apply(
     callback: CallbackQuery,
     name: str,
     role: str,
@@ -73,19 +88,18 @@ async def cb_anonymize(
     reg_date: str,
     db: Connection,
 ):
-    agreement = callback.data.split(":")[1]
+    action, agreement = callback.data.split(":", 1)
+    want_anon = action == "anonymize"
 
     if agreement == "cancel":
-        text: str = get_profile_text(remaining_time, False, name, reg_date, role)
-
+        text: str = get_profile_text(remaining_time, is_anon, name, reg_date, role)
         await callback.answer()
-        await callback.message.edit_text(text, reply_markup=profile_kb(False))
+        await callback.message.edit_text(text, reply_markup=profile_kb(is_anon))
         return
 
-    if is_anon:
-        await callback.answer(
-            "Невозможно включить анонимность, т.к. она уже включена\nЧтобы выключить /deanon"
-        )
+    if want_anon == is_anon:
+        status = "включена" if is_anon else "выключена"
+        await callback.answer(f"Анонимность уже {status}")
         return
 
     remaining_time_str: str | None = format_timedelta(remaining_time)
@@ -93,78 +107,13 @@ async def cb_anonymize(
         await callback.answer(f"До смены анонимности: {remaining_time_str}")
         return
 
-    await anonymize_account(db=db, tg_id=callback.from_user.id)
+    if want_anon:
+        await anonymize_account(db=db, tg_id=callback.from_user.id)
+        alert_text = "Анонимность успешно включена"
+    else:
+        await deanonymize_account(db=db, tg_id=callback.from_user.id)
+        alert_text = "Анонимность успешно выключена"
 
-    text: str = get_profile_text(timedelta(days=1), True, name, reg_date, role)
-
-    await callback.answer("Анонимность успешно включена", show_alert=True)
-    await callback.message.edit_text(text, reply_markup=profile_kb(is_anon=True))
-
-
-@router.message(Command("deanon"), StateFilter(None))
-@router.callback_query(F.data == "deanonymize", StateFilter(None))
-async def cb_deanonymize_confirm(
-    event: Message | CallbackQuery,
-    reply: ReplyFunc,
-    remaining_time: timedelta | None,
-    is_anon: bool,
-):
-    if not is_anon:
-        await event.answer(
-            "Невозможно выключить анонимность, т.к. она уже выключена\nЧтобы включить /anon"
-        )
-        return
-
-    remaining_time_str: str | None = format_timedelta(remaining_time)
-    if remaining_time_str:
-        if isinstance(event, CallbackQuery):
-            await event.answer(f"До смены анонимности {remaining_time_str}")
-        else:
-            await event.answer(
-                "Ты не можешь менять анонимность, так как менял ее недавно\n"
-                f"Возможность смены будет доступна через {remaining_time_str}"
-            )
-        return
-
-    await reply(
-        text="Ты уверен что хочешь выключить анонимность? Другие пользователи смогут увидеть твое имя",
-        markup=confirm_kb(on_yes="deanonymize:confirm", on_no="deanonymize:cancel"),
-    )
-
-
-@router.callback_query(F.data.startswith("deanonymize:"), StateFilter(None))
-async def cb_deanonymize(
-    callback: CallbackQuery,
-    name: str,
-    role: str,
-    is_anon: bool,
-    remaining_time: timedelta | None,
-    reg_date: str,
-    db: Connection,
-):
-    agreement = callback.data.split(":")[1]
-
-    if agreement == "cancel":
-        text: str = get_profile_text(remaining_time, True, name, reg_date, role)
-
-        await callback.answer()
-        await callback.message.edit_text(text, reply_markup=profile_kb(True))
-        return
-
-    if not is_anon:
-        await callback.answer(
-            "Невозможно выключить анонимность, т.к. она уже выключена\nЧтобы включить ее /anon"
-        )
-        return
-
-    remaining_time_str: str | None = format_timedelta(remaining_time)
-    if remaining_time_str:
-        await callback.answer(f"До смены анонимности: {remaining_time_str}")
-        return
-
-    await deanonymize_account(db=db, tg_id=callback.from_user.id)
-
-    text: str = get_profile_text(timedelta(days=1), False, name, reg_date, role)
-
-    await callback.answer("Анонимность успешно выключена", show_alert=True)
-    await callback.message.edit_text(text, reply_markup=profile_kb(is_anon=False))
+    text: str = get_profile_text(timedelta(days=1), want_anon, name, reg_date, role)
+    await callback.answer(alert_text, show_alert=True)
+    await callback.message.edit_text(text, reply_markup=profile_kb(is_anon=want_anon))

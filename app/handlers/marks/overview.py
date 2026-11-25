@@ -23,7 +23,9 @@ logger = logging.getLogger(__name__)
 
 @router.message(Command("marks"))
 @router.callback_query(F.data == "marks_menu")
-async def cmd_marks_menu(event: Message | CallbackQuery, reply: ReplyFunc):
+async def cmd_marks_menu(
+    event: Message | CallbackQuery, state: FSMContext, reply: ReplyFunc
+):
     text = (
         "<b>Оценки</b>\n\n"
         "Здесь ты можешь посмотреть свои оценки или узнать, как дела у класса.\n\n"
@@ -47,11 +49,11 @@ async def cmd_personal_marks_menu(event: Message | CallbackQuery, reply: ReplyFu
         data: list[str] = event.data.split(":")
         edit: bool = len(data) > 1 and data[1] == "edit"
 
-    await reply(text=text, markup=personal_marks_menu(), edit=edit)
+    await reply(text=text, markup=personal_marks_menu(), do_edit=edit)
 
 
 @router.callback_query(F.data == "personal_marks")
-async def cmd_personal_marks(callback: CallbackQuery, db: Connection):
+async def cmd_personal_marks(callback: CallbackQuery, db: Connection, reply: ReplyFunc):
     rows: list[Row] = await get_user_marks(db=db, tg_id=callback.from_user.id)
 
     if not rows:
@@ -64,14 +66,13 @@ async def cmd_personal_marks(callback: CallbackQuery, db: Connection):
 
     text: str = get_personal_marks_info(rows)
 
-    await callback.answer()
-    await callback.message.edit_text(
-        text, reply_markup=personal_all_marks_kb(is_table=False)
-    )
+    await reply(text, markup=personal_all_marks_kb(is_table=False))
 
 
 @router.callback_query(F.data == "personal_marks_table")
-async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
+async def cmd_personal_marks_table(
+    callback: CallbackQuery, db: Connection, reply: ReplyFunc
+):
     rows: list[Row] = await get_user_marks(db=db, tg_id=callback.from_user.id)
 
     if not rows:
@@ -98,10 +99,9 @@ async def cmd_personal_marks_table(callback: CallbackQuery, db: Connection):
             f"{n:2} | {sub:<{subject_len}} | {marks:<{marks_len}} | {f'{wa_score:.2f}' if wa_score else '—'}"
         )
 
-    await callback.answer()
-    await callback.message.edit_text(
+    await reply(
         f"📚 <b>Твои оценки (таблица)</b>\n\n<pre>{'\n'.join(lines)}</pre>",
-        reply_markup=personal_all_marks_kb(is_table=True),
+        markup=personal_all_marks_kb(is_table=True),
     )
 
 
@@ -119,17 +119,13 @@ async def cmd_class_marks_menu(event: Message | CallbackQuery, reply: ReplyFunc)
         data: list[str] = event.data.split(":")
         edit: bool = len(data) > 1 and data[1] == "edit"
 
-    await reply(text=text, markup=class_marks_menu(), edit=edit)
+    await reply(text=text, markup=class_marks_menu(), do_edit=edit)
 
 
 @router.callback_query(F.data == "class_marks")
 async def cmd_class_marks(
-    callback: CallbackQuery, db: Connection, state: FSMContext
+    callback: CallbackQuery, db: Connection, state: FSMContext, reply: ReplyFunc
 ) -> None:
-    if not isinstance(callback.message, Message):
-        await callback.answer()
-        return
-
     rendered: tuple[str, InlineKeyboardMarkup] | None = await get_class_marks_page(
         db=db, state=state, page=0, force_reload=True
     )
@@ -142,18 +138,13 @@ async def cmd_class_marks(
         return
 
     text, keyboard = rendered
-    await callback.message.edit_text(text, reply_markup=keyboard)
-    await callback.answer()
+    await reply(text, markup=keyboard)
 
 
 @router.callback_query(F.data.startswith("class_marks:page:"))
 async def cb_class_marks_page(
-    callback: CallbackQuery, db: Connection, state: FSMContext
+    callback: CallbackQuery, db: Connection, state: FSMContext, reply: ReplyFunc
 ) -> None:
-    if not isinstance(callback.message, Message) or not callback.data:
-        await callback.answer()
-        return
-
     try:
         page = int(callback.data.rsplit(":", 1)[1])
     except ValueError:
@@ -168,5 +159,4 @@ async def cb_class_marks_page(
         return
 
     text, keyboard = rendered
-    await callback.message.edit_text(text, reply_markup=keyboard)
-    await callback.answer()
+    await reply(text, markup=keyboard)

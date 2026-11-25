@@ -18,8 +18,8 @@ from app.states.comments import LeaveCommentState, OwnCommentDeleteState
 router = Router()
 
 
-@router.message(Command("comment"), StateFilter(None))
-@router.callback_query(F.data == "comment_menu", StateFilter(None))
+@router.message(Command("comment"))
+@router.callback_query(F.data == "comment_menu")
 async def cmd_comment_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     await reply(
         text=(
@@ -30,8 +30,8 @@ async def cmd_comment_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     )
 
 
-@router.callback_query(F.data == "my_comments", StateFilter(None))
-async def cb_my_comments(callback: CallbackQuery, db: Connection):
+@router.callback_query(F.data == "my_comments")
+async def cb_my_comments(callback: CallbackQuery, db: Connection, reply: ReplyFunc):
     rows: list[Row] = await get_comments(db=db, tg_id=callback.from_user.id)
 
     if not rows:
@@ -46,30 +46,30 @@ async def cb_my_comments(callback: CallbackQuery, db: Connection):
             f"Содержание:<blockquote>{r['content']}</blockquote>"
         )
 
-    await callback.answer()
-    await callback.message.edit_text(
-        "\n\n".join(blocks), reply_markup=comment_delete_kb()
-    )
+    await reply("\n\n".join(blocks), markup=comment_delete_kb())
 
 
 @router.callback_query(F.data == "leave_comment", StateFilter(None))
-async def cb_leave_comment(callback: CallbackQuery, state: FSMContext):
-    await callback.answer()
-    await callback.message.answer(
-        "Какое сообщение ты хочешь написать...\nДля отмены введи /cancel"
+async def cb_leave_comment(
+    callback: CallbackQuery, state: FSMContext, reply: ReplyFunc
+):
+    await reply(
+        "Какое сообщение ты хочешь написать...\nДля отмены введи /cancel", do_edit=False
     )
     await state.set_state(LeaveCommentState.content)
 
 
 @router.callback_query(F.data == "delete_comment", StateFilter(None))
-async def cb_delete_comment(callback: CallbackQuery, state: FSMContext, db: Connection):
+async def cb_delete_comment(
+    callback: CallbackQuery, state: FSMContext, db: Connection, reply: ReplyFunc
+):
     if not await has_user_comments(db=db, tg_id=callback.from_user.id):
         await callback.answer("Ты не оставил ни 1 отзыва")
         return
 
-    await callback.answer()
-    await callback.message.answer(
-        "Введи номер своего отзыва, которое ты хочешь удалить\nДля отмены введи /cancel"
+    await reply(
+        "Введи номер своего отзыва, которое ты хочешь удалить\nДля отмены введи /cancel",
+        do_edit=False,
     )
     await state.set_state(OwnCommentDeleteState.comment_id)
 
@@ -77,13 +77,12 @@ async def cb_delete_comment(callback: CallbackQuery, state: FSMContext, db: Conn
 @router.message(
     Command("cancel"), StateFilter(LeaveCommentState, OwnCommentDeleteState)
 )
-async def cmd_cancel(message: Message, state: FSMContext):
-    await state.clear()
-    await message.answer("Отзыв отменен", reply_markup=back_kb(callback="comment_menu"))
+async def cmd_cancel(message: Message, reply: ReplyFunc):
+    await reply("Отзыв отменен", markup=back_kb(callback="comment_menu"))
 
 
 @router.message(F.text, LeaveCommentState.content)
-async def leave_comment_content(message: Message, state: FSMContext, db: Connection):
+async def leave_comment_content(message: Message, db: Connection, reply: ReplyFunc):
     content: str = message.text.strip()
     if content.startswith("/"):
         await message.answer(
@@ -108,17 +107,14 @@ async def leave_comment_content(message: Message, state: FSMContext, db: Connect
         )
         return
 
-    await message.answer(
-        "Отзыв успешно оставлен. Блародарю за то, что уделил время и оставил отзыв",
-        reply_markup=back_kb(callback="home"),
+    await reply(
+        "Отзыв успешно оставлен. Благодарю за то, что уделил время и оставил отзыв",
+        markup=back_kb(callback="home"),
     )
-    await state.clear()
 
 
 @router.message(F.text, OwnCommentDeleteState.comment_id)
-async def comment_delete_comment_id(
-    message: Message, state: FSMContext, db: Connection
-):
+async def comment_delete_comment_id(message: Message, db: Connection, reply: ReplyFunc):
     comment_id: str = message.text.strip()
 
     if not comment_id.isdigit():
@@ -137,9 +133,8 @@ async def comment_delete_comment_id(
         )
         return
 
-    await message.answer(
+    await reply(
         "<b>Отзывы</b>\n\nОтзыв удален\n"
         f"Дата добавления: {row['date']}\nСодержание:\n<blockquote>{row['content']}</blockquote>",
-        reply_markup=back_kb(callback="comment_menu"),
+        markup=back_kb(callback="comment_menu"),
     )
-    await state.clear()

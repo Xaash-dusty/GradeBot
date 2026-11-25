@@ -37,7 +37,9 @@ async def cmd_personal_final(
 
 
 @router.callback_query(F.data == "personal_final_table")
-async def cb_personal_final_table(callback: CallbackQuery, db: Connection):
+async def cb_personal_final_table(
+    callback: CallbackQuery, db: Connection, reply: ReplyFunc
+):
     rows: list[Row] = await get_user_final(db=db, tg_id=callback.from_user.id)
 
     if not rows:
@@ -66,10 +68,9 @@ async def cb_personal_final_table(callback: CallbackQuery, db: Connection):
 
         lines.append(f"{n:2} | {subject:<{subject_len}} | {tail}")
 
-    await callback.answer()
-    await callback.message.edit_text(
+    await reply(
         f"🎓 <b>Итоговые оценки (таблица)</b>\n\n<pre>{'\n'.join(lines)}</pre>",
-        reply_markup=personal_final_kb(is_table=True),
+        markup=personal_final_kb(is_table=True),
     )
 
 
@@ -126,7 +127,4 @@ async def cmd_class_final(
         "в том числе учеников, которые не подключили аккаунт к боту.</i>"
     )
 
-    await reply(
-        text="\n\n".join(blocks),
-        markup=class_final_kb(),
-    )
+    await reply(text="\n\n".join(blocks), markup=class_final_kb())

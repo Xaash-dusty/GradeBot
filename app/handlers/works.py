@@ -1,5 +1,5 @@
 from aiogram import F, Router
-from aiogram.filters import Command, StateFilter
+from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from aiosqlite import Connection
@@ -12,8 +12,8 @@ from app.texts.works import get_class_works_page, get_personal_works_page
 router = Router()
 
 
-@router.message(Command("works"), StateFilter(None))
-@router.callback_query(F.data == "works_menu", StateFilter(None))
+@router.message(Command("works"))
+@router.callback_query(F.data == "works_menu")
 async def cmd_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Работы</b>\n\n"
@@ -23,8 +23,8 @@ async def cmd_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     await reply(text=text, markup=main_works_menu())
 
 
-@router.message(Command("my_works"), StateFilter(None))
-@router.callback_query(F.data.startswith("personal_works_menu"), StateFilter(None))
+@router.message(Command("my_works"))
+@router.callback_query(F.data.startswith("personal_works_menu"))
 async def cmd_personal_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     text = (
         "<b>Твои работы</b>\n\n"
@@ -36,20 +36,17 @@ async def cmd_personal_works_menu(event: Message | CallbackQuery, reply: ReplyFu
         data: list[str] = event.data.split(":")
         edit: bool = len(data) > 1 and data[1] == "edit"
 
-    await reply(text=text, markup=personal_works_menu(), edit=edit)
+    await reply(text=text, markup=personal_works_menu(), do_edit=edit)
 
 
-@router.callback_query(PersonalWorksPag.filter(), StateFilter(None))
+@router.callback_query(PersonalWorksPag.filter())
 async def cb_personal_works(
     callback: CallbackQuery,
     callback_data: PersonalWorksPag,
     state: FSMContext,
     db: Connection,
+    reply: ReplyFunc,
 ):
-    if not isinstance(callback.message, Message):
-        await callback.answer()
-        return
-
     detail = "кр/ср" if callback_data.is_controls else "работы"
 
     rendered: tuple[str, InlineKeyboardMarkup] | None = await get_personal_works_page(
@@ -68,13 +65,14 @@ async def cb_personal_works(
         return
 
     text, keyboard = rendered
-    await callback.message.edit_text(text, reply_markup=keyboard)
-    await callback.answer()
+    await reply(text, markup=keyboard)
 
 
-@router.message(Command("class_works"), StateFilter(None))
-@router.callback_query(F.data.startswith("class_works_menu"), StateFilter(None))
-async def cmd_class_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
+@router.message(Command("class_works"))
+@router.callback_query(F.data.startswith("class_works_menu"))
+async def cmd_class_works_menu(
+    event: Message | CallbackQuery, state: FSMContext, reply: ReplyFunc
+):
     text = (
         "<b>Работы класса</b>\n\n"
         "Посмотри результаты последних работ класса, "
@@ -85,20 +83,17 @@ async def cmd_class_works_menu(event: Message | CallbackQuery, reply: ReplyFunc)
         data: list[str] = event.data.split(":")
         edit: bool = len(data) > 1 and data[1] == "edit"
 
-    await reply(text=text, markup=class_works_menu(), edit=edit)
+    await reply(text=text, markup=class_works_menu(), do_edit=edit)
 
 
-@router.callback_query(ClassWorksPag.filter(), StateFilter(None))
+@router.callback_query(ClassWorksPag.filter())
 async def cb_class_works(
     callback: CallbackQuery,
     callback_data: ClassWorksPag,
     state: FSMContext,
     db: Connection,
+    reply: ReplyFunc,
 ):
-    if not isinstance(callback.message, Message):
-        await callback.answer()
-        return
-
     detail = "Кр/ср" if callback_data.is_controls else "Работы"
 
     rendered: list[str, InlineKeyboardMarkup] = await get_class_works_page(
@@ -116,5 +111,4 @@ async def cb_class_works(
         return
 
     text, keyboard = rendered
-    await callback.message.edit_text(text, reply_markup=keyboard)
-    await callback.answer()
+    await reply(text, markup=keyboard)
