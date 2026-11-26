@@ -35,8 +35,8 @@ def _format_header(title: str, page: int, total_pages: int) -> str:
 
     return (
         f"📊 <b>{title}</b>{page_count}\n\n"
-        "В списке только ученики зарегистрированные в боте.\n"
-        f"Сортировка по итоговому среднему баллу{pag_explanation}"
+        f"В списке только ученики зарегистрированные в боте{pag_explanation}\n"
+        "Они отсортированы по итоговому среднему баллу"
     )
 
 

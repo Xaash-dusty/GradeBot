@@ -11,7 +11,7 @@ def subjects_reply_kb(subjects):
     builder = ReplyKeyboardBuilder()
 
     for subject in subjects:
-        builder.button(text=subject["subject"])
+        builder.button(text=subject["subject"].split()[0])
 
     builder.adjust(4)
     placeholder = (
@@ -25,18 +25,21 @@ def subjects_reply_kb(subjects):
     )
 
 
-def _subject_info_kb(subject: str, is_class: bool):
+def subject_info_kb(subject: str, is_class: bool):
     builder = InlineKeyboardBuilder()
 
-    other_cb = ClassSubjectCb().pack() if is_class else PersonalSubjectCb().pack()
-    switch_text = f"{'Мои оценки' if is_class else 'Оценки класса'}. {subject}"
-    switch_cb = (
-        PersonalSubjectCb(subject=subject).pack()
-        if is_class
-        else ClassSubjectCb(subject=subject).pack()
-    )
-    menu_text = "Меню оценок класса" if is_class else "Меню моих оценок"
-    menu_cb = "class_marks_menu" if is_class else "personal_marks_menu"
+    if is_class:
+        other_cb = ClassSubjectCb().pack()
+        switch_text = f"Мои оценки. {subject.split()[0]}"
+        switch_cb = PersonalSubjectCb(subject=subject).pack()
+        menu_text = "Меню оценок класса"
+        menu_cb = "class_marks_menu"
+    else:
+        other_cb = PersonalSubjectCb().pack()
+        switch_text = f"Оценки класса. {subject.split()[0]}"
+        switch_cb = ClassSubjectCb(subject=subject).pack()
+        menu_text = "Меню моих оценок"
+        menu_cb = "personal_marks_menu"
 
     builder.add(
         InlineKeyboardButton(
@@ -62,11 +65,3 @@ def _subject_info_kb(subject: str, is_class: bool):
 
     builder.adjust(1)
     return builder.as_markup()
-
-
-def personal_subject_kb(subject: str):
-    return _subject_info_kb(subject=subject, is_class=False)
-
-
-def subject_info_kb(subject: str):
-    return _subject_info_kb(subject=subject, is_class=True)

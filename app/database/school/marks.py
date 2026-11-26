@@ -165,7 +165,7 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
         GROUP BY p.person_id
         ORDER BY 
             uan.is_anon ASC,
-            CASE WHEN uan.is_anon = 0 THEN p.name END ASC,
+            CASE WHEN uan.is_anon = 0 THEN p.person_id END ASC,
             CASE WHEN uan.is_anon = 1 THEN RANDOM() END
     """
     async with db.execute(query, (subject.lower(),)) as cursor:

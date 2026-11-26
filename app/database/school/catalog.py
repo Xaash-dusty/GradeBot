@@ -34,7 +34,9 @@ async def get_subjects(db: Connection) -> list[Row]:
 
 async def get_canonical_subject_name(db: Connection, subject: str) -> str | None:
     """Возвращает эталонное название предмета из БД в правильном регистре или None."""
-    query = "SELECT name FROM subjects WHERE PY_LOWER(name) = ? LIMIT 1"
+    query = (
+        "SELECT name FROM subjects WHERE PY_LOWER(name) || ' ' LIKE ? || ' %' LIMIT 1"
+    )
     async with db.execute(query, (subject.strip().lower(),)) as cursor:
         row = await cursor.fetchone()
 

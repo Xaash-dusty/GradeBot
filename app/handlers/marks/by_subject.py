@@ -15,11 +15,7 @@ from app.keyboards.marks import (
     class_marks_menu,
     personal_marks_menu,
 )
-from app.keyboards.subjects import (
-    personal_subject_kb,
-    subject_info_kb,
-    subjects_reply_kb,
-)
+from app.keyboards.subjects import subject_info_kb, subjects_reply_kb
 from app.middlewares.smart_reply import ReplyFunc
 from app.states.marks import ClassSubjectState, PersonalSubjectState
 from app.texts.subjects import format_class_subject_info, format_personal_subject_info
@@ -111,7 +107,7 @@ async def _process_p_subject(
     )
 
     text: str = format_personal_subject_info(subject=subject, rows=rows)
-    keyboard: InlineKeyboardMarkup = personal_subject_kb(subject)
+    keyboard: InlineKeyboardMarkup = subject_info_kb(subject, is_class=False)
 
     return text, keyboard
 
@@ -125,7 +121,7 @@ async def on_personal_subject_msg(message: Message, db: Connection, reply: Reply
         await message.answer(text)
         return
 
-    await reply(text, reply_markup=kb)
+    await reply(text, markup=kb)
 
 
 @router.callback_query(PersonalSubjectCb.filter(F.subject))
@@ -157,7 +153,7 @@ async def _process_c_subject(
     rows: list[Row] = await get_class_subject_marks(db=db, subject=subject)
 
     text: str = format_class_subject_info(subject=subject, rows=rows)
-    keyboard: InlineKeyboardMarkup = subject_info_kb(subject)
+    keyboard: InlineKeyboardMarkup = subject_info_kb(subject, is_class=True)
 
     return text, keyboard
 
@@ -187,8 +183,8 @@ async def on_class_subject_cb(
     await reply(text=text, markup=kb)
 
 
-# # TODO Возможно этот обработчки можно убрать ведь функция reply убирает клавиатуру 
-# # и отчищает состояние если пользователь ввел команду = передумал 
+# # TODO Возможно этот обработчки можно убрать ведь функция reply убирает клавиатуру
+# # и отчищает состояние если пользователь ввел команду = передумал
 # @router.message(
 #     StateFilter(
 #         ClassSubjectState.waiting_for_subject, PersonalSubjectState.waiting_for_subject
