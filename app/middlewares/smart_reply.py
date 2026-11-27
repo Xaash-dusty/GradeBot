@@ -14,7 +14,7 @@ from aiogram.types import (
     User,
 )
 
-from app.states.marks import ClassSubjectState, PersonalSubjectState
+from app.states.subject import ClassSubjectState, PersonalSubjectState, SubjectInfoState
 
 
 class ReplyFunc(Protocol):
@@ -49,12 +49,15 @@ class SmartReplyMiddleware(BaseMiddleware):
             if current_state not in (
                 ClassSubjectState.waiting_for_subject.state,
                 PersonalSubjectState.waiting_for_subject.state,
+                SubjectInfoState.waiting_for_subject.state,
             ):
                 await state.clear()
                 return
 
             if isinstance(event, Message):
-                await event.answer("Выбор предмета завершён", reply_markup=ReplyKeyboardRemove())
+                await event.answer(
+                    "Выбор предмета завершён", reply_markup=ReplyKeyboardRemove()
+                )
             elif isinstance(event, CallbackQuery) and isinstance(
                 event.message, Message
             ):

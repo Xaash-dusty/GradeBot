@@ -1,59 +1,34 @@
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from aiosqlite import Connection, Row
 
-from app.callbacks.subject import ClassSubjectCb, PersonalSubjectCb
-from app.database.school.catalog import (
-    get_canonical_subject_name,
-    get_subjects,
-)
+from app.callbacks.subject import SubjectMarksCb
+from app.database.school.catalog import get_canonical_subject_name
 from app.database.school.marks import get_class_subject_marks, get_user_subject_marks
-from app.keyboards.marks import (
-    class_marks_menu,
-    personal_marks_menu,
-)
-from app.keyboards.subjects import subject_info_kb, subjects_reply_kb
+from app.keyboards.marks import class_marks_menu, personal_marks_menu
+from app.keyboards.subjects import subject_marks_kb
 from app.middlewares.smart_reply import ReplyFunc
-from app.states.marks import ClassSubjectState, PersonalSubjectState
+from app.states.subject import ClassSubjectState, PersonalSubjectState
 from app.texts.subjects import format_class_subject_info, format_personal_subject_info
+from app.utils.subjects import ask_subject
 
 router = Router()
 
 
-async def _ask_subject(
-    reply: ReplyFunc,
-    db: Connection,
-    state: FSMContext,
-    title: str,
-    target_state: State,
-):
-    subjects: list[Row] = await get_subjects(db=db)
-    if not subjects:
-        await reply(text="Список предметов пока пуст.")
-        return
-
-    text = (
-        f"<b>{title}</b>\n\n"
-        "Выбери предмет кнопкой ниже или напиши его название.\n\n"
-        "/cancel — отменить выбор"
-    )
-    await reply(text=text, markup=subjects_reply_kb(subjects), do_edit=False)
-    await state.set_state(target_state)
-
-
 @router.message(Command("my_subject"), StateFilter(None))
-@router.callback_query(PersonalSubjectCb.filter(~F.subject), StateFilter(None))
+@router.callback_query(
+    SubjectMarksCb.filter(~(F.subject) & ~(F.is_class)), StateFilter(None)
+)
 async def cmd_personal_subject(
     event: Message | CallbackQuery,
     reply: ReplyFunc,
     db: Connection,
     state: FSMContext,
-    callback_data: PersonalSubjectCb | None = None,
+    callback_data: SubjectMarksCb | None = None,
 ):
-    await _ask_subject(
+    await ask_subject(
         reply=reply,
         db=db,
         state=state,
@@ -63,15 +38,17 @@ async def cmd_personal_subject(
 
 
 @router.message(Command("class_subject"), StateFilter(None))
-@router.callback_query(ClassSubjectCb.filter(~F.subject), StateFilter(None))
+@router.callback_query(
+    SubjectMarksCb.filter(~(F.subject) & (F.is_class)), StateFilter(None)
+)
 async def cmd_class_subject(
     event: Message | CallbackQuery,
     reply: ReplyFunc,
     db: Connection,
     state: FSMContext,
-    callback_data: ClassSubjectCb | None = None,
+    callback_data: SubjectMarksCb | None = None,
 ):
-    await _ask_subject(
+    await ask_subject(
         reply=reply,
         db=db,
         state=state,
@@ -107,7 +84,7 @@ async def _process_p_subject(
     )
 
     text: str = format_personal_subject_info(subject=subject, rows=rows)
-    keyboard: InlineKeyboardMarkup = subject_info_kb(subject, is_class=False)
+    keyboard: InlineKeyboardMarkup = subject_marks_kb(subject, is_class=False)
 
     return text, keyboard
 
@@ -124,10 +101,10 @@ async def on_personal_subject_msg(message: Message, db: Connection, reply: Reply
     await reply(text, markup=kb)
 
 
-@router.callback_query(PersonalSubjectCb.filter(F.subject))
+@router.callback_query(SubjectMarksCb.filter((F.subject) & ~(F.is_class)))
 async def on_personal_subject_cb(
     callback: CallbackQuery,
-    callback_data: PersonalSubjectCb,
+    callback_data: SubjectMarksCb,
     reply: ReplyFunc,
     db: Connection,
 ):
@@ -153,7 +130,7 @@ async def _process_c_subject(
     rows: list[Row] = await get_class_subject_marks(db=db, subject=subject)
 
     text: str = format_class_subject_info(subject=subject, rows=rows)
-    keyboard: InlineKeyboardMarkup = subject_info_kb(subject, is_class=True)
+    keyboard: InlineKeyboardMarkup = subject_marks_kb(subject, is_class=True)
 
     return text, keyboard
 
@@ -168,10 +145,10 @@ async def on_class_subject_msg(message: Message, db: Connection, reply: ReplyFun
     await reply(text, markup=kb)
 
 
-@router.callback_query(ClassSubjectCb.filter(F.subject))
+@router.callback_query(SubjectMarksCb.filter((F.subject) & (F.is_class)))
 async def on_class_subject_cb(
     callback: CallbackQuery,
-    callback_data: ClassSubjectCb,
+    callback_data: SubjectMarksCb,
     reply: ReplyFunc,
     db: Connection,
 ):

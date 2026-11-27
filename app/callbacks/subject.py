@@ -1,9 +1,10 @@
 from aiogram.filters.callback_data import CallbackData
 
 
-class PersonalSubjectCb(CallbackData, prefix="p_sub"):
+class SubjectMarksCb(CallbackData, prefix="sub_marks"):
+    is_class: bool
     subject: str | None = None
 
 
-class ClassSubjectCb(CallbackData, prefix="c_sub"):
+class SubjectInfoCb(CallbackData, prefix="subject"):
     subject: str | None = None
