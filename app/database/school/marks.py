@@ -183,8 +183,7 @@ async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
         SELECT
             s.subject_id,
             s.name AS subject,
-            SUM(m.value * wt.weight) * 1.0
-                / SUM(CASE WHEN m.value IS NOT NULL THEN wt.weight END) AS class_avg
+            SUM(m.value * wt.weight) * 1.0 / SUM(CASE WHEN m.value THEN wt.weight END) AS class_avg
         FROM subjects AS s
             LEFT JOIN lessons AS l ON l.subject_id = s.subject_id
             LEFT JOIN works AS w ON w.lesson_id = l.lesson_id

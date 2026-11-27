@@ -11,7 +11,7 @@ from app.database.users.comments import (
     leave_comment,
 )
 from app.keyboards.comment import comment_delete_kb, comment_menu
-from app.keyboards.common import back_kb
+from app.keyboards.general import back_kb
 from app.middlewares.smart_reply import ReplyFunc
 from app.states.comments import LeaveCommentState, OwnCommentDeleteState
 

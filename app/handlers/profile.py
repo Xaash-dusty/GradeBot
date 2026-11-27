@@ -6,7 +6,7 @@ from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
 
 from app.database.users.accounts import anonymize_account, deanonymize_account
-from app.keyboards.common import confirm_kb, profile_kb
+from app.keyboards.general import confirm_kb, profile_kb
 from app.middlewares.profile import GetProfileDataMiddleware
 from app.middlewares.smart_reply import ReplyFunc
 from app.texts.profile import get_profile_text

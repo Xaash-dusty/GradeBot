@@ -2,7 +2,7 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from app.keyboards.common import main_menu
+from app.keyboards.general import main_menu
 from app.middlewares.smart_reply import ReplyFunc
 
 router = Router()
@@ -40,6 +40,9 @@ async def cmd_help(message: Message, reply: ReplyFunc):
         "/works — меню работ\n"
         "/my_works — меню твоих работ\n"
         "/class_works — работы класса\n\n"
+        "📘 <b>Предметы</b>\n"
+        "/subjects — меню предметов\n"
+        "/subj — выбрать предмет\n\n"
         "👤 <b>Профиль</b>\n"
         "/profile — твой профиль\n"
         "/anon — включить анонимность\n"

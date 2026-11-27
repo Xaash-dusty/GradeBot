@@ -12,11 +12,11 @@ from app.database.users.accounts import has_user_account
 from app.database.users.credentials import get_password_by_person_id
 from app.database.users.roles import change_role
 from app.filters.roles import RoleFilter
-from app.keyboards.common import back_kb
 from app.keyboards.control import (
     admin_panel,
     retry_change_role_kb,
 )
+from app.keyboards.general import back_kb
 from app.middlewares.smart_reply import ReplyFunc
 from app.states.admin import ReceivingPasswordState, SettingNewRoleState
 

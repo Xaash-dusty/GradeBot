@@ -28,7 +28,7 @@ async def get_subjects(session: aiohttp.ClientSession) -> list[tuple[int, str]]:
 async def get_lessons_and_works(
     session: aiohttp.ClientSession,
 ) -> tuple[list[tuple[int, int, str, str]], list[tuple[int, int, int]]]:
-    date_from = "2026-09-01"
+    date_from = "2026-11-02"
     today = date.today()
     date_to = str(today + timedelta(days=14))
     url = f"edu-groups/{GROUP}/lessons/{date_from}/{date_to}"

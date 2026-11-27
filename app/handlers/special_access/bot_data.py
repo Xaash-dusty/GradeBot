@@ -12,8 +12,8 @@ from app.database.users.bans import get_ban_list
 from app.database.users.comments import get_comments
 from app.filters.roles import RoleFilter
 from app.keyboards.comment import comment_list_kb
-from app.keyboards.common import back_kb
 from app.keyboards.control import receiving_data_kb
+from app.keyboards.general import back_kb
 from app.middlewares.smart_reply import ReplyFunc
 
 router = Router()

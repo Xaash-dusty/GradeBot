@@ -7,28 +7,36 @@ def main_menu():
     builder = InlineKeyboardBuilder()
 
     # TODO Добавить еще кнопки Уроки и Предметы
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Оценки",
             callback_data="marks_menu",
             style=ButtonStyle.SUCCESS,
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Работы",
             callback_data="works_menu",
             style=ButtonStyle.SUCCESS,
         )
     )
-    builder.add(
+    builder.row(
+        InlineKeyboardButton(
+            text="Предметы", callback_data="subjects_menu", style=ButtonStyle.SUCCESS
+        )
+    )
+    builder.row(
         InlineKeyboardButton(
             text="Профиль", callback_data="profile", style=ButtonStyle.PRIMARY
         )
     )
-    builder.add(InlineKeyboardButton(text="Отзывы", callback_data="comment_menu", style=ButtonStyle.DANGER))
+    builder.row(
+        InlineKeyboardButton(
+            text="Отзывы", callback_data="comment_menu", style=ButtonStyle.DANGER
+        )
+    )
 
-    builder.adjust(1)
     return builder.as_markup()
 
 

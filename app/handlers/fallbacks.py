@@ -6,10 +6,22 @@ router = Router()
 
 
 @router.message(F.text)
-async def on_unknown_msg(message: Message):
+async def on_unknown_msg(message: Message, state: FSMContext):
+    current_state = await state.get_state()
     if message.text == "/cancel":
+        if current_state is not None:
+            await state.clear()
+            await message.answer("Выбор завершён")
+            return
+
         await message.answer("Нельзя использовать отмену вне формы")
     elif message.text.startswith("/"):
+        if current_state is not None:
+            await message.answer(
+                "Эта команда сейчас не доступна. Заверши выбор или отмени его /cancel"
+            )
+            return
+
         await message.answer(
             f"Команда '{message.text}' не найдена\n\nДля вызова инструкций /help"
         )

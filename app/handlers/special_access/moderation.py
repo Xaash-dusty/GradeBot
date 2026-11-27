@@ -12,8 +12,8 @@ from app.database.users.bans import ban_user, is_banned, unban_user
 from app.database.users.comments import delete_any_comment, get_comments
 from app.filters.roles import RoleFilter
 from app.keyboards.comment import comment_moderation_panel
-from app.keyboards.common import back_kb
 from app.keyboards.control import moder_panel, retry_ban_kb, retry_unban_kb
+from app.keyboards.general import back_kb
 from app.middlewares.smart_reply import ReplyFunc
 from app.states.comments import AnyCommentDeleteState
 from app.states.moderation import BanUserState, UnbanUserState
