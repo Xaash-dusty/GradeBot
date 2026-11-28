@@ -57,7 +57,7 @@ async def cmd_personal_marks(callback: CallbackQuery, db: Connection, reply: Rep
     rows: list[Row] = await get_user_marks(db=db, tg_id=callback.from_user.id)
 
     if not rows:
-        await callback.answer("По какой-то причине оценки не найдены", show_alert=True)
+        await callback.answer("Оценки не найдены", show_alert=True)
         logger.warning(
             "Пользователь не смог получить свои оценки\n"
             f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"
@@ -76,7 +76,7 @@ async def cmd_personal_marks_table(
     rows: list[Row] = await get_user_marks(db=db, tg_id=callback.from_user.id)
 
     if not rows:
-        await callback.answer("По какой-то причине оценки не найдены", show_alert=True)
+        await callback.answer("Оценки не найдены", show_alert=True)
         logger.warning(
             "Пользователь не смог получить свои оценки\n"
             f"ID: {callback.from_user.id} | User: {callback.from_user.username} | Name: {callback.from_user.first_name}"

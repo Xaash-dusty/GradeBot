@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+# from datetime import date, timedelta
 
 import aiohttp
 
@@ -29,8 +29,9 @@ async def get_lessons_and_works(
     session: aiohttp.ClientSession,
 ) -> tuple[list[tuple[int, int, str, str]], list[tuple[int, int, int]]]:
     date_from = "2026-11-02"
-    today = date.today()
-    date_to = str(today + timedelta(days=14))
+    # today = date.today()
+    # date_to = str(today + timedelta(days=14))
+    date_to = "2026-12-31"
     url = f"edu-groups/{GROUP}/lessons/{date_from}/{date_to}"
 
     async with session.get(url) as response:
@@ -63,8 +64,9 @@ async def get_work_types(
 
 async def get_marks(session: aiohttp.ClientSession) -> list[tuple[int, int, int, int]]:
     date_from = "2026-11-02"
-    today = date.today()
-    date_to = str(today + timedelta(days=14))
+    # today = date.today()
+    # date_to = str(today + timedelta(days=14))
+    date_to = "2026-12-31"
     url = f"edu-groups/{GROUP}/marks/{date_from}/{date_to}"
 
     async with session.get(url) as response:

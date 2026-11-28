@@ -93,7 +93,9 @@ async def cb_ban_list(callback: CallbackQuery, db: Connection, reply: ReplyFunc)
     rows: list[Row] = await get_ban_list(db=db)
 
     if not rows:
-        await callback.answer("Список банов пуст. Может стоит пополнить?")
+        await callback.answer(
+            "Список банов пуст. Может стоит пополнить?", show_alert=True
+        )
         return
 
     blocks: list[str] = ["<b>Данные. Баны</b>\n"]

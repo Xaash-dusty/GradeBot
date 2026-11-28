@@ -104,7 +104,9 @@ async def cb_anon_toggle_apply(
 
     remaining_time_str: str | None = format_timedelta(remaining_time)
     if remaining_time_str:
-        await callback.answer(f"До смены анонимности: {remaining_time_str}")
+        await callback.answer(
+            f"До смены анонимности: {remaining_time_str}", show_alert=True
+        )
         return
 
     if want_anon:

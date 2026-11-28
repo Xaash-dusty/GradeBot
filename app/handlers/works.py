@@ -58,10 +58,7 @@ async def cb_personal_works(
         is_controls=callback_data.is_controls,
     )
     if rendered is None:
-        await callback.answer(
-            f"Твои {detail} пока не найдены",
-            show_alert=True,
-        )
+        await callback.answer(f"Твои {detail} пока не найдены", show_alert=True)
         return
 
     text, keyboard = rendered
@@ -104,10 +101,7 @@ async def cb_class_works(
         is_controls=callback_data.is_controls,
     )
     if rendered is None:
-        await callback.answer(
-            f"{detail} класса пока не найдены",
-            show_alert=True,
-        )
+        await callback.answer(f"{detail} класса пока не найдены", show_alert=True)
         return
 
     text, keyboard = rendered
