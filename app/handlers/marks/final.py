@@ -101,22 +101,22 @@ async def cmd_class_final(
         elif my_avg is None:
             details = f"👥 Средний балл класса: <b>{float(class_avg):.2f}</b>\nУ тебя пока нет оценок"
         else:
-            class_score = float(class_avg)
-            my_score = float(my_avg)
-            diff: float = my_score - class_score
+            class_score = round(float(class_avg), 2)
+            my_score = round(float(my_avg), 2)
+            diff: float = round(my_score - class_score, 2)
 
             if diff > 0:
                 emoji = "💎" if diff > 0.65 else "🟢"
-                result = f"{emoji} Выше среднего на <b>+{diff:.2f}</b>"
+                result = f"{emoji} Выше среднего на <b>+{diff}</b>"
             elif diff < 0:
                 emoji = "🔴" if diff < -0.65 else "🟡"
-                result = f"{emoji} Ниже среднего на <b>{diff:.2f}</b>"
+                result = f"{emoji} Ниже среднего на <b>{diff}</b>"
             else:
                 result = "⚪️ На уровне среднего балла класса"
 
             details = (
-                f"👥 Класс: <b>{class_score:.2f}</b> • "
-                f"👤 Ты: <b>{my_score:.2f}</b>\n"
+                f"👥 Класс: <b>{class_score}</b> • "
+                f"👤 Ты: <b>{my_score}</b>\n"
                 f"{result}"
             )
 
