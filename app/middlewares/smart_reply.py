@@ -14,7 +14,7 @@ from aiogram.types import (
     User,
 )
 
-from app.states.subject import ClassSubjectState, PersonalSubjectState, SubjectInfoState
+from app.states.subject import SubjectState
 
 
 class ReplyFunc(Protocol):
@@ -22,7 +22,7 @@ class ReplyFunc(Protocol):
         self,
         text: str,
         markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | None = None,
-        edit: bool = True,
+        do_edit: bool = True,
         **kwargs: Any,
     ) -> Message | bool | None: ...
 
@@ -47,9 +47,9 @@ class SmartReplyMiddleware(BaseMiddleware):
             current_state: str = await state.get_state()
 
             if current_state not in (
-                ClassSubjectState.waiting_for_subject.state,
-                PersonalSubjectState.waiting_for_subject.state,
-                SubjectInfoState.waiting_for_subject.state,
+                SubjectState.waiting_for_info.state,
+                SubjectState.waiting_for_personal.state,
+                SubjectState.waiting_for_class.state,
             ):
                 await state.clear()
                 return

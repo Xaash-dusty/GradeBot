@@ -32,15 +32,32 @@ async def get_subjects(db: Connection) -> list[Row]:
     return rows
 
 
-async def get_canonical_subject_name(db: Connection, subject: str) -> str | None:
-    """Возвращает эталонное название предмета из БД в правильном регистре или None."""
-    query = (
-        "SELECT name FROM subjects WHERE PY_LOWER(name) || ' ' LIKE ? || ' %' LIMIT 1"
-    )
-    async with db.execute(query, (subject.strip().lower(),)) as cursor:
+async def get_subject_by_id(db: Connection, subject_id: int) -> str | None:
+    query = "SELECT name FROM subjects WHERE subject_id = ? LIMIT 1"
+    async with db.execute(query, (subject_id,)) as cursor:
         row = await cursor.fetchone()
 
     return row["name"] if row else None
+
+
+async def get_canonical_subject_row(db: Connection, subject: str) -> Row | None:
+    if not excluded_ids:
+        query = (
+            "SELECT subject_id, name FROM subjects "
+            "WHERE PY_LOWER(name) || ' ' LIKE ? || ' %' LIMIT 1"
+        )
+        params = (subject.strip().lower(),)
+    else:
+        placeholders = ", ".join(["?"] * len(excluded_ids))
+        query = (
+            f"SELECT subject_id, name FROM subjects "
+            f"WHERE subject_id NOT IN ({placeholders}) "
+            f"AND PY_LOWER(name) || ' ' LIKE ? || ' %' LIMIT 1"
+        )
+        params = (*excluded_ids, subject.strip().lower())
+
+    async with db.execute(query, params) as cursor:
+        return await cursor.fetchone()
 
 
 async def get_persons(db: Connection) -> list[Row]:

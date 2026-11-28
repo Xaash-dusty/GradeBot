@@ -5,7 +5,7 @@ from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 from aiosqlite import Row
 
-from app.callbacks.subject import SubjectInfoCb, SubjectMarksCb
+from app.callbacks.subject import SubjectCb
 
 
 def _short_name(name: str) -> str:
@@ -30,48 +30,6 @@ def subjects_reply_kb(subjects: list[Row] | list[dict]):
     )
 
 
-def subject_marks_kb(subject: str, is_class: bool):
-    builder = InlineKeyboardBuilder()
-
-    if is_class:
-        other_cb = SubjectMarksCb(is_class=True).pack()
-        switch_text = f"Мои оценки. {_short_name(subject)}"
-        switch_cb = SubjectMarksCb(subject=subject, is_class=False).pack()
-        menu_text = "Меню оценок класса"
-        menu_cb = "class_marks_menu"
-    else:
-        other_cb = SubjectMarksCb(is_class=False).pack()
-        switch_text = f"Оценки класса. {_short_name(subject)}"
-        switch_cb = SubjectMarksCb(subject=subject, is_class=True).pack()
-        menu_text = "Меню моих оценок"
-        menu_cb = "personal_marks_menu"
-
-    builder.add(
-        InlineKeyboardButton(
-            text="Выбрать другой предмет",
-            callback_data=other_cb,
-            style=ButtonStyle.SUCCESS,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text=switch_text,
-            callback_data=switch_cb,
-            style=ButtonStyle.PRIMARY,
-        )
-    )
-    builder.add(
-        InlineKeyboardButton(
-            text=menu_text,
-            callback_data=menu_cb,
-            style=ButtonStyle.DANGER,
-        )
-    )
-
-    builder.adjust(1)
-    return builder.as_markup()
-
-
 def subjects_menu():
     builder = InlineKeyboardBuilder()
 
@@ -83,7 +41,7 @@ def subjects_menu():
     builder.row(
         InlineKeyboardButton(
             text="Выбрать предмет",
-            callback_data=SubjectInfoCb().pack(),
+            callback_data=SubjectCb(tab="info", back="subjects").pack(),
             style=ButtonStyle.PRIMARY,
         )
     )
@@ -96,27 +54,50 @@ def subjects_menu():
     return builder.as_markup()
 
 
-def subject_info_kb(subject: str):
+_BACK_TARGETS = {
+    "subjects": ("Меню предметов", "subjects_menu"),
+    "my_marks": ("Меню моих оценок", "personal_marks_menu"),
+    "class_marks": ("Меню оценок класса", "class_marks_menu"),
+}
+
+
+def subject_card_kb(subject_id: int, active_tab: str, back: str):
     builder = InlineKeyboardBuilder()
+
+    tabs = [
+        ("info", "Обзор"),
+        ("my", "Мои"),
+        ("class", "Класс"),
+    ]
+    # TODO Добавить в колбэк флаг is_active_tab чтобы при нажатии на уже аквтиную вкладку не отправлять новую
+    tab_buttons = [
+        InlineKeyboardButton(
+            text=f"• {title} •" if key == active_tab else title,
+            callback_data=SubjectCb(
+                subject_id=subject_id,
+                tab=key,
+                back=back,
+                is_active_tab=key == active_tab,
+            ).pack(),
+            style=ButtonStyle.SUCCESS if key == active_tab else ButtonStyle.PRIMARY,
+        )
+        for key, title in tabs
+    ]
+    builder.row(*tab_buttons)
 
     builder.row(
         InlineKeyboardButton(
-            text=f"Мои оценки. {_short_name(subject)}",
-            callback_data=SubjectMarksCb(subject=subject, is_class=False).pack(),
+            text="Выбрать другой предмет",
+            callback_data=SubjectCb(tab=active_tab, back=back).pack(),
             style=ButtonStyle.PRIMARY,
         )
     )
+
+    back_text, back_cb = _BACK_TARGETS.get(back, _BACK_TARGETS["subjects"])
     builder.row(
         InlineKeyboardButton(
-            text=f"Оценки класса. {_short_name(subject)}",
-            callback_data=SubjectMarksCb(subject=subject, is_class=True).pack(),
-            style=ButtonStyle.PRIMARY,
-        )
-    )
-    builder.row(
-        InlineKeyboardButton(
-            text="Меню предметов",
-            callback_data="subjects_menu",
+            text=back_text,
+            callback_data=back_cb,
             style=ButtonStyle.DANGER,
         )
     )

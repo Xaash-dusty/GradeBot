@@ -1,62 +1,195 @@
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State
 from aiogram.types import CallbackQuery, Message
 from aiosqlite import Connection
 
-from app.callbacks.subject import SubjectInfoCb
-from app.database.school.catalog import get_canonical_subject_name
-from app.keyboards.subjects import subject_info_kb, subjects_menu
+from app.callbacks.subject import SubjectCb
+from app.database.school.catalog import get_canonical_subject_row, get_subject_by_id
+from app.database.school.marks import get_class_subject_marks, get_user_subject_marks
+from app.database.school.subjects import get_subject_info
+from app.keyboards.marks import class_marks_menu, personal_marks_menu
+from app.keyboards.subjects import subject_card_kb, subjects_menu
 from app.middlewares.smart_reply import ReplyFunc
-from app.states.subject import SubjectInfoState
+from app.states.subject import SubjectState
+from app.texts.subjects import (
+    format_class_subject_info,
+    format_personal_subject_info,
+    format_subject_overview,
+)
 from app.utils.subjects import ask_subject
 
 router = Router()
 
+_TAB_CONFIG: dict[str, tuple[str, State, str]] = {
+    "info": ("Информация о предмете", SubjectState.waiting_for_info, "subjects"),
+    "my": ("Твои оценки по предмету", SubjectState.waiting_for_personal, "my_marks"),
+    "class": (
+        "Оценки класса по предмету",
+        SubjectState.waiting_for_class,
+        "class_marks",
+    ),
+}
+
+_STATE_TO_CONTEXT: dict[str, tuple[str, str]] = {
+    SubjectState.waiting_for_info.state: ("info", "subjects"),
+    SubjectState.waiting_for_personal.state: ("my", "my_marks"),
+    SubjectState.waiting_for_class.state: ("class", "class_marks"),
+}
+
+
+async def _render_subject_tab(
+    db: Connection,
+    tg_id: int,
+    subject_id: int,
+    subject_name: str,
+    tab: str,
+    back: str,
+) -> tuple[str, object]:
+    if tab == "my":
+        rows = await get_user_subject_marks(db=db, tg_id=tg_id, subject=subject_name)
+        text = format_personal_subject_info(subject=subject_name, rows=rows)
+    elif tab == "class":
+        rows = await get_class_subject_marks(db=db, subject=subject_name)
+        text = format_class_subject_info(subject=subject_name, rows=rows)
+    else:
+        info = await get_subject_info(db=db, tg_id=tg_id, subject=subject_name)
+        text = format_subject_overview(subject=subject_name, info=info)
+
+    kb = subject_card_kb(subject_id=subject_id, active_tab=tab, back=back)
+    return text, kb
+
 
 @router.message(Command("subjects"))
 @router.callback_query(F.data == "subjects_menu")
-async def send_subjects_menu(
-    event: Message | CallbackQuery,
-    reply: ReplyFunc,
-    callback_data: SubjectInfoCb | None = None,
-):
+async def send_subjects_menu(event: Message | CallbackQuery, reply: ReplyFunc):
     await reply("Блок предметов", markup=subjects_menu())
 
 
 @router.message(Command("subj"), StateFilter(None))
-@router.callback_query(SubjectInfoCb.filter(~F.subject), StateFilter(None))
-async def set_waiting_for_subject(
-    event: Message | CallbackQuery,
-    state: FSMContext,
-    reply: ReplyFunc,
-    db: Connection,
-    callback_data: SubjectInfoCb | None = None,
+async def cmd_subj(
+    message: Message, state: FSMContext, reply: ReplyFunc, db: Connection
 ):
+    title, target_state, _ = _TAB_CONFIG["info"]
     await ask_subject(
-        reply=reply,
-        db=db,
-        state=state,
-        title="Информация о предмете",
-        target_state=SubjectInfoState.waiting_for_subject,
+        reply=reply, db=db, state=state, title=title, target_state=target_state
     )
 
 
-@router.message(Command("cancel"), StateFilter(SubjectInfoState))
-async def cmd_cancel(message: Message, reply: ReplyFunc):
-    await reply("Что еще хочешь узнать?", markup=subjects_menu())
+@router.message(Command("my_subject"), StateFilter(None))
+async def cmd_my_subj(
+    message: Message, state: FSMContext, reply: ReplyFunc, db: Connection
+):
+    title, target_state, _ = _TAB_CONFIG["my"]
+    await ask_subject(
+        reply=reply, db=db, state=state, title=title, target_state=target_state
+    )
 
 
-@router.message(SubjectInfoState.waiting_for_subject, F.text, ~F.text.startswith("/"))
-async def on_subject_msg(message: Message, db: Connection, reply: ReplyFunc):
-    subject: str | None = await get_canonical_subject_name(db=db, subject=message.text)
-    if not subject:
+@router.message(Command("class_subject"), StateFilter(None))
+async def cmd_class_subj(
+    message: Message, state: FSMContext, reply: ReplyFunc, db: Connection
+):
+    title, target_state, _ = _TAB_CONFIG["class"]
+    await ask_subject(
+        reply=reply, db=db, state=state, title=title, target_state=target_state
+    )
+
+
+@router.callback_query(SubjectCb.filter(~F.subject_id), StateFilter(None))
+async def cb_ask_subject(
+    callback: CallbackQuery,
+    callback_data: SubjectCb,
+    state: FSMContext,
+    reply: ReplyFunc,
+    db: Connection,
+):
+    title, target_state, default_back = _TAB_CONFIG.get(
+        callback_data.tab, _TAB_CONFIG["info"]
+    )
+    await state.update_data(back=callback_data.back or default_back)
+    await ask_subject(
+        reply=reply, db=db, state=state, title=title, target_state=target_state
+    )
+
+
+@router.message(Command("cancel"), StateFilter(SubjectState))
+async def cmd_cancel(message: Message, state: FSMContext, reply: ReplyFunc):
+    current_state = await state.get_state()
+    data = await state.get_data()
+    _, default_back = _STATE_TO_CONTEXT.get(current_state, ("info", "subjects"))
+    back = data.get("back", default_back)
+
+    if back == "my_marks":
+        menu = personal_marks_menu()
+    elif back == "class_marks":
+        menu = class_marks_menu()
+    else:
+        menu = subjects_menu()
+
+    await reply("Что еще хочешь узнать?", markup=menu)
+
+
+@router.message(StateFilter(SubjectState), F.text, ~F.text.startswith("/"))
+async def on_subject_msg(
+    message: Message, state: FSMContext, db: Connection, reply: ReplyFunc
+):
+    row = await get_canonical_subject_row(db=db, subject=message.text)
+    if not row:
         await message.answer(
             "Не нашёл такой предмет. Проверь название или выбери предмет кнопкой ниже."
         )
         return
 
-    # rows: list[Row] = await ...
-    await reply(
-        f"Здесь будет инфо о предмете {subject}", markup=subject_info_kb(subject)
+    current_state = await state.get_state()
+    data = await state.get_data()
+    tab, default_back = _STATE_TO_CONTEXT.get(current_state, ("info", "subjects"))
+    back = data.get("back", default_back)
+
+    text, kb = await _render_subject_tab(
+        db=db,
+        tg_id=message.from_user.id,
+        subject_id=int(row["subject_id"]),
+        subject_name=row["name"],
+        tab=tab,
+        back=back,
+    )
+    await reply(text, markup=kb)
+
+
+@router.callback_query(SubjectCb.filter(F.subject_id))
+async def on_subject_tab_cb(
+    callback: CallbackQuery,
+    callback_data: SubjectCb,
+    db: Connection,
+    reply: ReplyFunc,
+):
+    if callback_data.is_active_tab:
+        await callback.answer(
+            "Эта кнопка для красоты\nНе тыкай на неё, окей? 👀", show_alert=True
+        )
+        return
+
+    subject_id = int(callback_data.subject_id)
+    subject_name = await get_subject_by_id(db=db, subject_id=subject_id)
+    if not subject_name:
+        await callback.answer("Предмет не найден", show_alert=True)
+        return
+
+    text, kb = await _render_subject_tab(
+        db=db,
+        tg_id=callback.from_user.id,
+        subject_id=subject_id,
+        subject_name=subject_name,
+        tab=callback_data.tab,
+        back=callback_data.back,
+    )
+    await reply(text, markup=kb)
+
+
+@router.callback_query(F.data == "subjects_lb")
+async def cb_subjects_lb(callback: CallbackQuery):
+    await callback.answer(
+        "Этот блок я пока не сделал\nНе расстраивайся 🤗", show_alert=True
     )
