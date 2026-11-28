@@ -41,7 +41,7 @@ def subjects_menu():
     builder.row(
         InlineKeyboardButton(
             text="Выбрать предмет",
-            callback_data=SubjectCb(tab="info", back="subjects").pack(),
+            callback_data=SubjectCb().pack(),
             style=ButtonStyle.PRIMARY,
         )
     )
@@ -69,7 +69,7 @@ def subject_card_kb(subject_id: int, active_tab: str, back: str):
         ("my", "Мои"),
         ("class", "Класс"),
     ]
-    # TODO Добавить в колбэк флаг is_active_tab чтобы при нажатии на уже аквтиную вкладку не отправлять новую
+
     tab_buttons = [
         InlineKeyboardButton(
             text=f"• {title} •" if key == active_tab else title,
@@ -98,6 +98,27 @@ def subject_card_kb(subject_id: int, active_tab: str, back: str):
         InlineKeyboardButton(
             text=back_text,
             callback_data=back_cb,
+            style=ButtonStyle.DANGER,
+        )
+    )
+
+    return builder.as_markup()
+
+
+def subjects_leaderboard_kb():
+    builder = InlineKeyboardBuilder()
+
+    builder.row(
+        InlineKeyboardButton(
+            text="Выбрать предмет",
+            callback_data=SubjectCb().pack(),
+            style=ButtonStyle.PRIMARY,
+        )
+    )
+    builder.row(
+        InlineKeyboardButton(
+            text="Меню предметов",
+            callback_data="subjects_menu",
             style=ButtonStyle.DANGER,
         )
     )

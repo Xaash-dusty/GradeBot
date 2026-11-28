@@ -239,3 +239,22 @@ async def get_subject_info(db: Connection, tg_id: int, subject: str) -> SubjectI
         place_in_top=place_in_top["place"] if place_in_top else None,
         subject_counts=place_in_top["subject_counts"] if place_in_top else 0,
     )
+
+
+async def get_subjects_leaderboard(db: Connection) -> list[Row]:
+    query = """
+    SELECT
+        s.name AS subject,
+        SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_grade,
+        COUNT(m.mark_id) AS marks_count
+    FROM subjects AS s
+        INNER JOIN lessons AS l ON l.subject_id = s.subject_id
+        INNER JOIN works AS w ON w.lesson_id = l.lesson_id
+        INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
+        INNER JOIN marks AS m ON m.work_id = w.work_id
+    GROUP BY s.subject_id, s.name
+    ORDER BY wa_grade DESC, marks_count DESC, s.name ASC
+    """
+
+    async with db.execute(query) as cursor:
+        return await cursor.fetchall()

@@ -2,21 +2,30 @@ from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State
-from aiogram.types import CallbackQuery, Message
-from aiosqlite import Connection
+from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
+from aiosqlite import Connection, Row
 
 from app.callbacks.subject import SubjectCb
 from app.database.school.catalog import get_canonical_subject_row, get_subject_by_id
 from app.database.school.marks import get_class_subject_marks, get_user_subject_marks
-from app.database.school.subjects import get_subject_info
+from app.database.school.subjects import (
+    SubjectInfo,
+    get_subject_info,
+    get_subjects_leaderboard,
+)
 from app.keyboards.marks import class_marks_menu, personal_marks_menu
-from app.keyboards.subjects import subject_card_kb, subjects_menu
+from app.keyboards.subjects import (
+    subject_card_kb,
+    subjects_leaderboard_kb,
+    subjects_menu,
+)
 from app.middlewares.smart_reply import ReplyFunc
 from app.states.subject import SubjectState
 from app.texts.subjects import (
     format_class_subject_info,
     format_personal_subject_info,
     format_subject_overview,
+    format_subjects_leaderboard,
 )
 from app.utils.subjects import ask_subject
 
@@ -48,23 +57,33 @@ async def _render_subject_tab(
     back: str,
 ) -> tuple[str, object]:
     if tab == "my":
-        rows = await get_user_subject_marks(db=db, tg_id=tg_id, subject=subject_name)
-        text = format_personal_subject_info(subject=subject_name, rows=rows)
+        rows: list[Row] = await get_user_subject_marks(
+            db=db, tg_id=tg_id, subject=subject_name
+        )
+        text: str = format_personal_subject_info(subject=subject_name, rows=rows)
     elif tab == "class":
-        rows = await get_class_subject_marks(db=db, subject=subject_name)
-        text = format_class_subject_info(subject=subject_name, rows=rows)
+        rows: list[Row] = await get_class_subject_marks(db=db, subject=subject_name)
+        text: str = format_class_subject_info(subject=subject_name, rows=rows)
     else:
-        info = await get_subject_info(db=db, tg_id=tg_id, subject=subject_name)
-        text = format_subject_overview(subject=subject_name, info=info)
+        info: SubjectInfo = await get_subject_info(
+            db=db, tg_id=tg_id, subject=subject_name
+        )
+        text: str = format_subject_overview(subject=subject_name, info=info)
 
-    kb = subject_card_kb(subject_id=subject_id, active_tab=tab, back=back)
+    kb: InlineKeyboardMarkup = subject_card_kb(
+        subject_id=subject_id, active_tab=tab, back=back
+    )
     return text, kb
 
 
 @router.message(Command("subjects"))
 @router.callback_query(F.data == "subjects_menu")
 async def send_subjects_menu(event: Message | CallbackQuery, reply: ReplyFunc):
-    await reply("Блок предметов", markup=subjects_menu())
+    await reply(
+        "<b>Меню предметов</b>\n\n"
+        "Посмотри топ предметов по успеваемости в классе или узнай информацию о конкретном предмете",
+        markup=subjects_menu(),
+    )
 
 
 @router.message(Command("subj"), StateFilter(None))
@@ -119,7 +138,7 @@ async def cmd_cancel(message: Message, state: FSMContext, reply: ReplyFunc):
     current_state = await state.get_state()
     data = await state.get_data()
     _, default_back = _STATE_TO_CONTEXT.get(current_state, ("info", "subjects"))
-    back = data.get("back", default_back)
+    back: str = data.get("back", default_back)
 
     if back == "my_marks":
         menu = personal_marks_menu()
@@ -135,7 +154,7 @@ async def cmd_cancel(message: Message, state: FSMContext, reply: ReplyFunc):
 async def on_subject_msg(
     message: Message, state: FSMContext, db: Connection, reply: ReplyFunc
 ):
-    row = await get_canonical_subject_row(db=db, subject=message.text)
+    row: Row = await get_canonical_subject_row(db=db, subject=message.text)
     if not row:
         await message.answer(
             "Не нашёл такой предмет. Проверь название или выбери предмет кнопкой ниже."
@@ -145,7 +164,7 @@ async def on_subject_msg(
     current_state = await state.get_state()
     data = await state.get_data()
     tab, default_back = _STATE_TO_CONTEXT.get(current_state, ("info", "subjects"))
-    back = data.get("back", default_back)
+    back: str = data.get("back", default_back)
 
     text, kb = await _render_subject_tab(
         db=db,
@@ -172,7 +191,7 @@ async def on_subject_tab_cb(
         return
 
     subject_id = int(callback_data.subject_id)
-    subject_name = await get_subject_by_id(db=db, subject_id=subject_id)
+    subject_name: str = await get_subject_by_id(db=db, subject_id=subject_id)
     if not subject_name:
         await callback.answer("Предмет не найден", show_alert=True)
         return
@@ -189,7 +208,13 @@ async def on_subject_tab_cb(
 
 
 @router.callback_query(F.data == "subjects_lb")
-async def cb_subjects_lb(callback: CallbackQuery):
-    await callback.answer(
-        "Этот блок я пока не сделал\nНе расстраивайся 🤗", show_alert=True
-    )
+async def cb_subjects_lb(callback: CallbackQuery, db: Connection, reply: ReplyFunc):
+    rows: list[Row] = await get_subjects_leaderboard(db=db)
+    if not rows:
+        await callback.answer("Не удалось получить топ предметов", show_alert=True)
+        return
+
+    text: str = format_subjects_leaderboard(rows)
+    kb: InlineKeyboardMarkup = subjects_leaderboard_kb()
+
+    await reply(text, markup=kb)

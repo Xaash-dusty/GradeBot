@@ -305,8 +305,10 @@ def format_subject_overview(subject: str, info: SubjectInfo) -> str:
         avg_per_student = info.class_marks / wa.person_counts
         class_lines: list[str] = [
             "👥 <b>Статистика класса</b>",
-            f"• <b>Средний балл:</b> <code>{info.class_wa:.2f}</code> "
-            + f"(от <code>{wa.min_wa:.2f}</code> до <code>{wa.max_wa:.2f}</code>)",
+            (
+                f"• <b>Средний балл:</b> <code>{info.class_wa:.2f}</code> "
+                f"(от <code>{wa.min_wa:.2f}</code> до <code>{wa.max_wa:.2f}</code>)"
+            ),
         ]
         if wa.best_user_name and wa.best_user_wa is not None:
             class_lines.append(
@@ -336,5 +338,41 @@ def format_subject_overview(subject: str, info: SubjectInfo) -> str:
         blocks.append("\n".join(class_lines))
     else:
         blocks.append("👥 <b>Статистика класса</b>\nОценок по этому предмету пока нет.")
+
+    return "\n\n".join(blocks)
+
+
+def format_subjects_leaderboard(rows: list[Row]) -> str:
+    if not rows:
+        return "🏆 <b>Топ предметов</b>\n\nПока нет оценок ни по одному предмету."
+
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    lines: list[str] = []
+
+    for idx, r in enumerate(rows, start=1):
+        subject = html.escape(str(r["subject"]))
+        wa = float(r["wa_grade"])
+        marks_count = int(r["marks_count"])
+        prefix = medals.get(idx, f"<b>{idx}.</b>")
+        marks_label = pluralize(
+            number=marks_count, one="оценка", two="оценки", many="оценок"
+        )
+        lines.append(
+            f"{prefix} <b>{subject}</b> — <code>{wa:.2f}</code> <i>({marks_label})</i>"
+        )
+
+    total_marks = sum(int(r["marks_count"]) for r in rows)
+    avg_all = sum(float(r["wa_grade"]) for r in rows) / len(rows)
+
+    blocks: list[str] = [
+        "🏆 <b>Топ предметов по успеваемости класса</b>",
+        "\n".join(lines),
+        "——————————————————",
+        (
+            f"📊 <b>Средний балл по всем предметам:</b> <code>{avg_all:.2f}</code>\n"
+            f"📝 <b>Всего выставлено:</b> {pluralize(total_marks, 'оценка', 'оценки', 'оценок')}\n"
+            "<i>Учитываются все оценки класса с весом работ. Предметы без оценок скрыты.</i>"
+        ),
+    ]
 
     return "\n\n".join(blocks)
