@@ -3,9 +3,11 @@ import logging
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
+from aiogram.types import InlineKeyboardMarkup
 
 from app.config import ADMIN_ID
 from app.database.school.catalog import MarkNotification
+from app.keyboards.notifications import change_mark_kb
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +26,12 @@ def _format_work_type(topic: str | None) -> str:
     return " ".join(words[:20]) + more
 
 
-async def _send_safe(bot: Bot, chat_id: int, text: str) -> None:
+async def _send_safe(
+    bot: Bot, chat_id: int, text: str, markup: InlineKeyboardMarkup | None = None
+) -> None:
     try:
         await asyncio.sleep(0.05)
-        await bot.send_message(chat_id=chat_id, text=text)
+        await bot.send_message(chat_id=chat_id, text=text, reply_markup=markup)
     except TelegramForbiddenError:
         logger.info(f"Пользователь {chat_id} заблокировал бота")
     except TelegramAPIError as e:
@@ -51,10 +55,15 @@ async def deleted_mark_notify(bot: Bot | None, mark: MarkNotification) -> None:
         f"🗑 <b>Оценка убрана</b>\n\n"
         f"Тебе убрали оценку <b>{mark.value}</b> по предмету <b>{mark.subject}</b>{weight_str}\n"
         f"📋 Тип работы: {_format_work_type(mark.work_type)}\n"
-        f"📅 Дата: {_format_date(mark.lesson_date)}\n\n"
-        "Глянь свои последние оценки /my_works или сравни их с классом /class_works"
+        f"📅 Дата: {_format_date(mark.lesson_date)}"
     )
-    await _send_safe(bot=bot, chat_id=mark.telegram_id, text=text)
+
+    await _send_safe(
+        bot=bot,
+        chat_id=mark.telegram_id,
+        text=text,
+        markup=change_mark_kb(mark.subject, mark.subject_id),
+    )
 
 
 async def new_mark_notify(bot: Bot | None, mark: MarkNotification) -> None:
@@ -75,7 +84,12 @@ async def new_mark_notify(bot: Bot | None, mark: MarkNotification) -> None:
     text = (
         f"{header}\n\n{message_line}\n"
         f"📋 Тип работы: {_format_work_type(mark.work_type)}\n"
-        f"📅 Дата: {_format_date(mark.lesson_date)}\n\n"
-        "Глянь свои последние оценки /my_works или сравни их с классом /class_works"
+        f"📅 Дата: {_format_date(mark.lesson_date)}"
     )
-    await _send_safe(bot=bot, chat_id=mark.telegram_id, text=text)
+
+    await _send_safe(
+        bot=bot,
+        chat_id=mark.telegram_id,
+        text=text,
+        markup=change_mark_kb(mark.subject, mark.subject_id),
+    )

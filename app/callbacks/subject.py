@@ -6,3 +6,4 @@ class SubjectCb(CallbackData, prefix="subj"):
     tab: str = "info"
     back: str = "subjects"
     is_active_tab: bool = False
+    do_edit: bool = True

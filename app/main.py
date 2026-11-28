@@ -31,6 +31,16 @@ bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTM
 dp = Dispatcher()
 
 
+@dp.startup()
+async def on_startup(bot: Bot):
+    await notify_admin(bot=bot, text="🟢 Бот запущен!")
+
+
+@dp.shutdown()
+async def on_shutdown(bot: Bot):
+    await notify_admin(bot=bot, text="🔴 Бот остановлен!")
+
+
 async def main():
     dp.include_router(router)
 
@@ -57,8 +67,6 @@ async def main():
 
         dp.message.middleware(AuthMiddleware())
         dp.callback_query.middleware(AuthMiddleware())
-
-        await notify_admin(bot=bot, text="Бот запущен. Для вызова меню /start\nАдмин панель доступна ко команде /admin")
 
         await bot.delete_webhook(drop_pending_updates=True)
         await dp.start_polling(bot)

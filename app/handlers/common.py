@@ -53,7 +53,7 @@ async def cmd_help(message: Message, reply: ReplyFunc):
         "/start, /home — главное меню\n"
         "/help — эта справка\n"
         "/cancel — отменить текущее действие\n\n"
-        "Остались вопросы или возникли проблемы? "
-        "Напиши мне @Xaash_dusty"
+        "Если у тебя есть пожелания, остались вопросы или возникли проблемы — "
+        "Напиши мне @Xaash_dusty или оставь отзыв"
     )
     await reply(text)

@@ -204,7 +204,7 @@ async def on_subject_tab_cb(
         tab=callback_data.tab,
         back=callback_data.back,
     )
-    await reply(text, markup=kb)
+    await reply(text, markup=kb, do_edit=callback_data.do_edit)
 
 
 @router.callback_query(F.data == "subjects_lb")

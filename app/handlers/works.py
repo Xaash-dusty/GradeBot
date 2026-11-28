@@ -62,7 +62,7 @@ async def cb_personal_works(
         return
 
     text, keyboard = rendered
-    await reply(text, markup=keyboard)
+    await reply(text, markup=keyboard, do_edit=callback_data.do_edit)
 
 
 @router.message(Command("class_works"))

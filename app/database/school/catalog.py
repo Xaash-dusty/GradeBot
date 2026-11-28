@@ -81,6 +81,7 @@ class MarkNotification:
     telegram_id: int
     student_name: str
     subject: str
+    subject_id: int
     work_type: str
     value: int
     weight: int
@@ -101,6 +102,7 @@ async def get_marks_notification_info(
         ua.telegram_id,
         p.name AS student_name,
         s.name AS subject,
+        s.subject_id,
         wt.title AS work_type,
         m.value,
         wt.weight,
@@ -124,6 +126,7 @@ async def get_marks_notification_info(
             telegram_id=row["telegram_id"],
             student_name=row["student_name"],
             subject=row["subject"],
+            subject_id=row["subject_id"],
             work_type=row["work_type"],
             value=row["value"],
             weight=row["weight"],

@@ -15,6 +15,7 @@ from app.api.dnevnik import (
 )
 from app.config import DNEVNIK_API_TOKEN
 from app.database.school.update import (
+    UpdateMarksResult,
     update_lessons,
     update_marks,
     update_persons,
@@ -62,7 +63,7 @@ async def update_db(
         await update_work_types(db=db, work_types=work_types)
         await update_works(db=db, works=lessons_and_works[1])
 
-        marks_result = await update_marks(db=db, marks=marks)
+        marks_result: UpdateMarksResult = await update_marks(db=db, marks=marks)
         if marks_result.is_aborted:
             logger.warning(
                 "API вернул пустой список оценок, обновление marks пропущено"
