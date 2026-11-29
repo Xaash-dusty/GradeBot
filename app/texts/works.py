@@ -8,6 +8,7 @@ from aiosqlite import Connection, Row
 
 from app.database.school.works import get_class_works, get_personal_works
 from app.keyboards.works import class_works_kb, personal_works_kb
+from app.utils.formatters import GRADE_BADGES, GRADE_LABELS
 
 PERSONAL_WORKS_STATE_KEY = "personal_works_snapshot"
 PERSONAL_CONTROLS_STATE_KEY = "personal_controls_snapshot"
@@ -16,9 +17,6 @@ PERSONAL_WORKS_PAGE_SIZE = 8
 CLASS_WORKS_STATE_KEY = "class_works_snapshot"
 CLASS_CONTROLS_STATE_KEY = "class_controls_snapshot"
 CLASS_WORKS_PAGE_SIZE = 5
-
-GRADE_BADGES = {5: "🟢", 4: "🟡", 3: "🟠", 2: "🔴", 1: "⚫"}
-GRADE_LABELS = {5: "Пятерок", 4: "Четверок", 3: "Троек", 2: "Двоек", 1: "Единиц"}
 
 
 def _format_header(title: str, page: int, total_pages: int) -> str:
@@ -58,7 +56,6 @@ def _format_marks_distribution(work: Row | dict) -> str:
         (2, work["c_twos"]),
         (1, work["c_ones"]),
     ]
-    # • {GRADE_LABELS[grade]}: <b>{counts[grade]}</b>
     badges = [
         f"{GRADE_BADGES[mark]} {GRADE_LABELS[mark]}: <b>{count}</b>"
         for mark, count in marks_map
@@ -83,7 +80,7 @@ def _render_personal_works_page(
         work_type: str = html.escape(work["type"])
         mark: int = work["mark"]
         weight: int = work["weight"]
-        badge: str = GRADE_BADGES[mark]
+        badge: str = GRADE_BADGES.get(mark, "⚪")
         title: str | None = _format_title(work["title"])
 
         note = "❗ " if weight > 1 else ""

@@ -100,10 +100,10 @@ def _calculate_improvement_hint(
         )
         hint += f". Или получи пятерку на {count_works}, тогда твой балл станет <i>{future_score2}</i>"
 
-    return hint + "."
+    return hint
 
 
-def format_personal_subject_info(subject: str, rows: list[Row]) -> str:
+def format_personal_subject_marks(subject: str, rows: list[Row]) -> str:
     """Формирует подробный отчет по личным оценкам ученика по конкретному предмету."""
     if not rows:
         return f"📚 <b>Твои оценки. {html.escape(subject)}</b>\n\nПока нет оценок по этому предмету."
@@ -161,7 +161,7 @@ def format_personal_subject_info(subject: str, rows: list[Row]) -> str:
     return "\n\n".join(blocks)
 
 
-def format_class_subject_info(subject: str, rows: list[Row]) -> str:
+def format_class_subject_marks(subject: str, rows: list[Row]) -> str:
     """Формирует отчет по оценкам всего класса с общим средним баллом и лидерами."""
     if not rows:
         return f"📚 <b>Оценки класса. {html.escape(subject)}</b>\n\nПока нет оценок по этому предмету."

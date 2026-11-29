@@ -1,4 +1,3 @@
-import html
 import logging
 
 from aiogram import F, Router
@@ -10,7 +9,11 @@ from app.callbacks.marks import PersonalMarksView
 from app.database.school.marks import get_class_final, get_user_final
 from app.keyboards.marks import class_final_kb, personal_final_kb
 from app.middlewares.smart_reply import ReplyFunc
-from app.texts.personal_marks import get_personal_final_info, get_personal_final_table
+from app.texts.marks.final import (
+    get_class_final_text,
+    get_personal_final_table,
+    get_personal_final_text,
+)
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -37,7 +40,7 @@ async def cmd_personal_final(
     is_table: bool = callback_data.is_table if callback_data else False
 
     if not is_table:
-        text: str = get_personal_final_info(rows)
+        text: str = get_personal_final_text(rows)
     else:
         text: str = get_personal_final_table(rows)
 
@@ -59,40 +62,6 @@ async def cmd_class_final(
         )
         return
 
-    blocks: list[str] = ["<b>📊 Твоя успеваемость на фоне класса</b>"]
+    text: str = get_class_final_text(rows)
 
-    for r in rows:
-        subject: str = html.escape(str(r["subject"]))
-        class_avg: float | None = r["class_avg"]
-        my_avg: float | None = r["my_avg"]
-
-        if class_avg is None:
-            details = "⏳ Пока нет оценок"
-        elif my_avg is None:
-            details = f"👥 Средний балл класса: <b>{float(class_avg):.2f}</b>\nУ тебя пока нет оценок"
-        else:
-            class_score = round(float(class_avg), 2)
-            my_score = round(float(my_avg), 2)
-            diff: float = round(my_score - class_score, 2)
-
-            if diff > 0:
-                emoji = "💎" if diff > 0.65 else "🟢"
-                result = f"{emoji} Выше среднего на <b>+{diff}</b>"
-            elif diff < 0:
-                emoji = "🔴" if diff < -0.65 else "🟡"
-                result = f"{emoji} Ниже среднего на <b>{diff}</b>"
-            else:
-                result = "⚪️ На уровне среднего балла класса"
-
-            details = (
-                f"👥 Класс: <b>{class_score}</b> • 👤 Ты: <b>{my_score}</b>\n{result}"
-            )
-
-        blocks.append(f"<b>{subject}</b>\n{details}")
-
-    blocks.append(
-        "ℹ️ <i>Средний балл класса рассчитан по всем оценкам с учётом веса работ, "
-        "в том числе учеников, которые не подключили аккаунт к боту.</i>"
-    )
-
-    await reply(text="\n\n".join(blocks), markup=class_final_kb())
+    await reply(text=text, markup=class_final_kb())

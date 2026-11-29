@@ -22,8 +22,8 @@ from app.keyboards.subjects import (
 from app.middlewares.smart_reply import ReplyFunc
 from app.states.subject import SubjectState
 from app.texts.subjects import (
-    format_class_subject_info,
-    format_personal_subject_info,
+    format_class_subject_marks,
+    format_personal_subject_marks,
     format_subject_overview,
     format_subjects_leaderboard,
 )
@@ -60,10 +60,10 @@ async def _render_subject_tab(
         rows: list[Row] = await get_user_subject_marks(
             db=db, tg_id=tg_id, subject=subject_name
         )
-        text: str = format_personal_subject_info(subject=subject_name, rows=rows)
+        text: str = format_personal_subject_marks(subject=subject_name, rows=rows)
     elif tab == "class":
         rows: list[Row] = await get_class_subject_marks(db=db, subject=subject_name)
-        text: str = format_class_subject_info(subject=subject_name, rows=rows)
+        text: str = format_class_subject_marks(subject=subject_name, rows=rows)
     else:
         info: SubjectInfo = await get_subject_info(
             db=db, tg_id=tg_id, subject=subject_name

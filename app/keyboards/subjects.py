@@ -7,21 +7,18 @@ from aiosqlite import Row
 
 from app.callbacks.marks import MarksMenu
 from app.callbacks.subject import SubjectCb
-
-
-def _short_name(name: str) -> str:
-    return name.split()[0]
+from app.utils.formatters import short_name
 
 
 def subjects_reply_kb(subjects: list[Row] | list[dict]):
     builder = ReplyKeyboardBuilder()
 
     for subject in subjects:
-        builder.button(text=_short_name(subject["subject"]))
+        builder.button(text=short_name(subject["subject"]))
 
     builder.adjust(4)
     placeholder = (
-        f"Пример: {_short_name(random.choice(subjects)['subject'])}"
+        f"Пример: {short_name(random.choice(subjects)['subject'])}"
         if subjects
         else "Введи название предмета"
     )

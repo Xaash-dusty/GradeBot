@@ -4,6 +4,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.callbacks.subject import SubjectCb
 from app.callbacks.works import WorksPag
+from app.utils.formatters import short_name
 
 
 def change_mark_kb(subject: str, subject_id: int):
@@ -20,7 +21,7 @@ def change_mark_kb(subject: str, subject_id: int):
     )
     builder.row(
         InlineKeyboardButton(
-            text=f"{subject.split()[0]}. Оценки",
+            text=f"{short_name(subject)}. Оценки",
             callback_data=SubjectCb(
                 subject_id=subject_id, tab="my", back="my_marks", do_edit=False
             ).pack(),

@@ -15,8 +15,11 @@ from app.keyboards.marks import (
     personal_marks_menu,
 )
 from app.middlewares.smart_reply import ReplyFunc
-from app.texts.class_marks import get_class_marks_page
-from app.texts.personal_marks import get_personal_marks_info, get_personal_marks_table
+from app.texts.marks.overview import (
+    get_class_marks_page,
+    get_personal_marks_table,
+    get_personal_marks_text,
+)
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -71,7 +74,7 @@ async def cb_personal_marks(
         return
 
     if not callback_data.is_table:
-        text: str = get_personal_marks_info(rows)
+        text: str = get_personal_marks_text(rows)
     else:
         text: str = get_personal_marks_table(rows)
 
