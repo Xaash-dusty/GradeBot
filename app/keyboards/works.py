@@ -2,54 +2,57 @@ from aiogram.enums import ButtonStyle
 from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from app.callbacks.works_pag import ClassWorksPag, PersonalWorksPag
+from app.callbacks.works import WorksMenu, WorksPag
 
 
 def main_works_menu():
     builder = InlineKeyboardBuilder()
 
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Мои работы",
-            callback_data="personal_works_menu:edit",
+            callback_data=WorksMenu(is_class=False, do_edit=True).pack(),
             style=ButtonStyle.SUCCESS,
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Работы класса",
-            callback_data="class_works_menu:edit",
+            callback_data=WorksMenu(is_class=True, do_edit=True).pack(),
             style=ButtonStyle.PRIMARY,
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Главное меню", callback_data="home", style=ButtonStyle.DANGER
         )
     )
 
-    builder.adjust(1)
     return builder.as_markup()
 
 
 def personal_works_menu():
     builder = InlineKeyboardBuilder()
 
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Все работы",
-            callback_data=PersonalWorksPag(is_controls=False, force_reload=True).pack(),
+            callback_data=WorksPag(
+                is_class=False, is_controls=False, force_reload=True
+            ).pack(),
             style=ButtonStyle.SUCCESS,
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Контрольные и самостоятельные",
-            callback_data=PersonalWorksPag(is_controls=True, force_reload=True).pack(),
+            callback_data=WorksPag(
+                is_class=False, is_controls=True, force_reload=True
+            ).pack(),
             style=ButtonStyle.PRIMARY,
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Меню работ",
             callback_data="works_menu",
@@ -57,7 +60,6 @@ def personal_works_menu():
         )
     )
 
-    builder.adjust(1)
     return builder.as_markup()
 
 
@@ -69,8 +71,8 @@ def personal_works_kb(page: int, total_pages: int, is_controls: bool):
         navigation.append(
             InlineKeyboardButton(
                 text="‹ Назад",
-                callback_data=PersonalWorksPag(
-                    is_controls=is_controls, page=page - 1
+                callback_data=WorksPag(
+                    is_class=False, is_controls=is_controls, page=page - 1
                 ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
@@ -79,8 +81,8 @@ def personal_works_kb(page: int, total_pages: int, is_controls: bool):
         navigation.append(
             InlineKeyboardButton(
                 text="Вперёд ›",
-                callback_data=PersonalWorksPag(
-                    is_controls=is_controls, page=page + 1
+                callback_data=WorksPag(
+                    is_class=False, is_controls=is_controls, page=page + 1
                 ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
@@ -93,8 +95,8 @@ def personal_works_kb(page: int, total_pages: int, is_controls: bool):
         builder.row(
             InlineKeyboardButton(
                 text="Все работы",
-                callback_data=PersonalWorksPag(
-                    is_controls=False, force_reload=True
+                callback_data=WorksPag(
+                    is_class=False, is_controls=False, force_reload=True
                 ).pack(),
                 style=ButtonStyle.SUCCESS,
             )
@@ -102,7 +104,9 @@ def personal_works_kb(page: int, total_pages: int, is_controls: bool):
         builder.row(
             InlineKeyboardButton(
                 text="Кр/ср класса",
-                callback_data=ClassWorksPag(is_controls=True, force_reload=True).pack(),
+                callback_data=WorksPag(
+                    is_class=True, is_controls=True, force_reload=True
+                ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
         )
@@ -110,8 +114,8 @@ def personal_works_kb(page: int, total_pages: int, is_controls: bool):
         builder.row(
             InlineKeyboardButton(
                 text="Мои кр/ср",
-                callback_data=PersonalWorksPag(
-                    is_controls=True, force_reload=True
+                callback_data=WorksPag(
+                    is_class=False, is_controls=True, force_reload=True
                 ).pack(),
                 style=ButtonStyle.SUCCESS,
             )
@@ -119,8 +123,8 @@ def personal_works_kb(page: int, total_pages: int, is_controls: bool):
         builder.row(
             InlineKeyboardButton(
                 text="Работы класса",
-                callback_data=ClassWorksPag(
-                    is_controls=False, force_reload=True
+                callback_data=WorksPag(
+                    is_class=True, is_controls=False, force_reload=True
                 ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
@@ -129,7 +133,7 @@ def personal_works_kb(page: int, total_pages: int, is_controls: bool):
     builder.row(
         InlineKeyboardButton(
             text="Меню моих работ",
-            callback_data="personal_works_menu",
+            callback_data=WorksMenu(is_class=False).pack(),
             style=ButtonStyle.DANGER,
         )
     )
@@ -140,21 +144,25 @@ def personal_works_kb(page: int, total_pages: int, is_controls: bool):
 def class_works_menu():
     builder = InlineKeyboardBuilder()
 
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Все работы",
-            callback_data=ClassWorksPag(is_controls=False, force_reload=True).pack(),
+            callback_data=WorksPag(
+                is_class=True, is_controls=False, force_reload=True
+            ).pack(),
             style=ButtonStyle.SUCCESS,
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Контрольные и самостоятельные",
-            callback_data=ClassWorksPag(is_controls=True, force_reload=True).pack(),
+            callback_data=WorksPag(
+                is_class=True, is_controls=True, force_reload=True
+            ).pack(),
             style=ButtonStyle.PRIMARY,
         )
     )
-    builder.add(
+    builder.row(
         InlineKeyboardButton(
             text="Меню работ",
             callback_data="works_menu",
@@ -162,7 +170,6 @@ def class_works_menu():
         )
     )
 
-    builder.adjust(1)
     return builder.as_markup()
 
 
@@ -174,8 +181,8 @@ def class_works_kb(page: int, total_pages: int, is_controls: bool):
         navigation.append(
             InlineKeyboardButton(
                 text="‹ Назад",
-                callback_data=ClassWorksPag(
-                    is_controls=is_controls, page=page - 1
+                callback_data=WorksPag(
+                    is_class=True, is_controls=is_controls, page=page - 1
                 ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
@@ -184,8 +191,8 @@ def class_works_kb(page: int, total_pages: int, is_controls: bool):
         navigation.append(
             InlineKeyboardButton(
                 text="Вперёд ›",
-                callback_data=ClassWorksPag(
-                    is_controls=is_controls, page=page + 1
+                callback_data=WorksPag(
+                    is_class=True, is_controls=is_controls, page=page + 1
                 ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
@@ -198,8 +205,8 @@ def class_works_kb(page: int, total_pages: int, is_controls: bool):
         builder.row(
             InlineKeyboardButton(
                 text="Обычные работы",
-                callback_data=ClassWorksPag(
-                    is_controls=False, force_reload=True
+                callback_data=WorksPag(
+                    is_class=True, is_controls=False, force_reload=True
                 ).pack(),
                 style=ButtonStyle.SUCCESS,
             )
@@ -207,8 +214,8 @@ def class_works_kb(page: int, total_pages: int, is_controls: bool):
         builder.row(
             InlineKeyboardButton(
                 text="Мои кр/ср",
-                callback_data=PersonalWorksPag(
-                    is_controls=True, force_reload=True
+                callback_data=WorksPag(
+                    is_class=False, is_controls=True, force_reload=True
                 ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
@@ -217,15 +224,17 @@ def class_works_kb(page: int, total_pages: int, is_controls: bool):
         builder.row(
             InlineKeyboardButton(
                 text="Контрольные и самостоятельные",
-                callback_data=ClassWorksPag(is_controls=True, force_reload=True).pack(),
+                callback_data=WorksPag(
+                    is_class=True, is_controls=True, force_reload=True
+                ).pack(),
                 style=ButtonStyle.SUCCESS,
             )
         )
         builder.row(
             InlineKeyboardButton(
                 text="Мои работы",
-                callback_data=PersonalWorksPag(
-                    is_controls=False, force_reload=True
+                callback_data=WorksPag(
+                    is_class=False, is_controls=False, force_reload=True
                 ).pack(),
                 style=ButtonStyle.PRIMARY,
             )
@@ -234,7 +243,7 @@ def class_works_kb(page: int, total_pages: int, is_controls: bool):
     builder.row(
         InlineKeyboardButton(
             text="Меню работ класса",
-            callback_data="class_works_menu",
+            callback_data=WorksMenu(is_class=True).pack(),
             style=ButtonStyle.DANGER,
         )
     )

@@ -5,6 +5,7 @@ from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 from aiosqlite import Row
 
+from app.callbacks.marks import MarksMenu
 from app.callbacks.subject import SubjectCb
 
 
@@ -56,8 +57,11 @@ def subjects_menu():
 
 _BACK_TARGETS = {
     "subjects": ("Меню предметов", "subjects_menu"),
-    "my_marks": ("Меню моих оценок", "personal_marks_menu"),
-    "class_marks": ("Меню оценок класса", "class_marks_menu"),
+    "my_marks": ("Меню моих оценок", MarksMenu(is_class=False).pack()),
+    "class_marks": (
+        "Меню оценок класса",
+        MarksMenu(is_class=True).pack(),
+    ),
 }
 
 

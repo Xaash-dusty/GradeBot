@@ -3,7 +3,7 @@ from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.callbacks.subject import SubjectCb
-from app.callbacks.works_pag import PersonalWorksPag
+from app.callbacks.works import WorksPag
 
 
 def change_mark_kb(subject: str, subject_id: int):
@@ -12,7 +12,7 @@ def change_mark_kb(subject: str, subject_id: int):
     builder.row(
         InlineKeyboardButton(
             text="Последние оценки",
-            callback_data=PersonalWorksPag(
+            callback_data=WorksPag(
                 is_controls=False, force_reload=True, do_edit=False
             ).pack(),
             style=ButtonStyle.SUCCESS,

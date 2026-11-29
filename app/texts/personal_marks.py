@@ -230,6 +230,26 @@ def get_personal_marks_info(rows: list[Row]) -> str:
     return "\n\n".join(blocks)
 
 
+def get_personal_marks_table(rows: list[Row]) -> str:
+    subject_len: int = max(*(len(r["subject"].split(" ")[0]) for r in rows), 7)
+    marks_len: int = max(*(len(r["marks"]) for r in rows if r["marks"]), 10)
+
+    lines: list[str] = [
+        f" № | {'Предмет':<{subject_len}} | {'Оценки':<{marks_len}} | Балл"
+    ]
+
+    for n, r in enumerate(rows, start=1):
+        sub: str = r["subject"].split()[0]
+        marks: str = r["marks"] or "Нет оценок"
+        wa_score: float = r["wa_score"]
+
+        lines.append(
+            f"{n:2} | {sub:<{subject_len}} | {marks:<{marks_len}} | {f'{wa_score:.2f}' if wa_score else '—'}"
+        )
+
+    return f"📚 <b>Твои оценки (таблица)</b>\n\n<pre>{'\n'.join(lines)}</pre>"
+
+
 # ==========================================
 # Блок 2: Итоговые оценки и средний балл
 # ==========================================
@@ -388,3 +408,24 @@ def get_personal_final_info(rows: list[Row]) -> str:
         )
 
     return "\n\n".join(blocks)
+
+
+def get_personal_final_table(rows: list[Row]) -> str:
+    subject_len: int = max(*(len(r["subject"].split(" ")[0]) for r in rows), 7)
+    lines: list[str] = [f" № | {'Предмет':<{subject_len}} |  Ср  | Ср.взвеш | Итог"]
+
+    for n, r in enumerate(rows, start=1):
+        subject: str = r["subject"].split()[0]
+        avg = float(r["avg_score"] or 0)
+
+        if avg == 0:
+            tail: str = f"{'—':<4} | {'—':<8} | —"
+        else:
+            wa = float(r["wa_score"])
+            total: int = math.floor(wa + 0.5)
+
+            tail: str = f"{avg:.2f} | {wa:<8.2f} | {total}"
+
+        lines.append(f"{n:2} | {subject:<{subject_len}} | {tail}")
+
+    return f"🎓 <b>Итоговые оценки (таблица)</b>\n\n<pre>{'\n'.join(lines)}</pre>"

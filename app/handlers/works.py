@@ -4,7 +4,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from aiosqlite import Connection
 
-from app.callbacks.works_pag import ClassWorksPag, PersonalWorksPag
+from app.callbacks.works import WorksMenu, WorksPag
 from app.keyboards.works import class_works_menu, main_works_menu, personal_works_menu
 from app.middlewares.smart_reply import ReplyFunc
 from app.texts.works import get_class_works_page, get_personal_works_page
@@ -24,25 +24,25 @@ async def cmd_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
 
 
 @router.message(Command("my_works"))
-@router.callback_query(F.data.startswith("personal_works_menu"))
-async def cmd_personal_works_menu(event: Message | CallbackQuery, reply: ReplyFunc):
+@router.callback_query(WorksMenu.filter(~F.is_class))
+async def cmd_personal_works_menu(
+    event: Message | CallbackQuery,
+    reply: ReplyFunc,
+    callback_data: WorksMenu | None = None,
+):
     text = (
         "<b>Твои работы</b>\n\n"
         "Посмотри результаты своих последних работ, "
         "а также последних контрольных и самостоятельных."
     )
-    edit = True
-    if isinstance(event, CallbackQuery):
-        data: list[str] = event.data.split(":")
-        edit: bool = len(data) > 1 and data[1] == "edit"
-
+    edit: bool = callback_data.do_edit if callback_data else False
     await reply(text=text, markup=personal_works_menu(), do_edit=edit)
 
 
-@router.callback_query(PersonalWorksPag.filter())
+@router.callback_query(WorksPag.filter(~F.is_class))
 async def cb_personal_works(
     callback: CallbackQuery,
-    callback_data: PersonalWorksPag,
+    callback_data: WorksPag,
     state: FSMContext,
     db: Connection,
     reply: ReplyFunc,
@@ -66,27 +66,26 @@ async def cb_personal_works(
 
 
 @router.message(Command("class_works"))
-@router.callback_query(F.data.startswith("class_works_menu"))
+@router.callback_query(WorksMenu.filter(F.is_class))
 async def cmd_class_works_menu(
-    event: Message | CallbackQuery, state: FSMContext, reply: ReplyFunc
+    event: Message | CallbackQuery,
+    state: FSMContext,
+    reply: ReplyFunc,
+    callback_data: WorksMenu | None = None,
 ):
     text = (
         "<b>Работы класса</b>\n\n"
         "Посмотри результаты последних работ класса, "
         "а также последних контрольных и самостоятельных."
     )
-    edit = True
-    if isinstance(event, CallbackQuery):
-        data: list[str] = event.data.split(":")
-        edit: bool = len(data) > 1 and data[1] == "edit"
-
+    edit: bool = callback_data.do_edit if callback_data else False
     await reply(text=text, markup=class_works_menu(), do_edit=edit)
 
 
-@router.callback_query(ClassWorksPag.filter())
+@router.callback_query(WorksPag.filter(F.is_class))
 async def cb_class_works(
     callback: CallbackQuery,
-    callback_data: ClassWorksPag,
+    callback_data: WorksPag,
     state: FSMContext,
     db: Connection,
     reply: ReplyFunc,
