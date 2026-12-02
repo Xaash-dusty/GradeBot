@@ -3,7 +3,7 @@ from aiogram.filters.callback_data import CallbackData
 
 class WorksMenu(CallbackData, prefix="works"):
     is_class: bool = False
-    do_edit: bool = False
+    do_edit: bool = True
 
 
 class WorksPag(CallbackData, prefix="p_works"):

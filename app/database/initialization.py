@@ -62,6 +62,16 @@ async def init_db(db: aiosqlite.Connection) -> None:
         user_id INTEGER NOT NULL UNIQUE,
         sex TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS person_groups (
+        id INTEGER PRIMARY KEY,
+        group_id INTEGER NOT NULL,
+        person_id INTEGER NOT NULL,
+        UNIQUE (person_id, group_id),
+        FOREIGN KEY (person_id) REFERENCES persons (person_id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE
+    );
     
     CREATE TABLE IF NOT EXISTS subjects (
         id INTEGER PRIMARY KEY,
@@ -73,6 +83,7 @@ async def init_db(db: aiosqlite.Connection) -> None:
         id INTEGER PRIMARY KEY,
         lesson_id INTEGER NOT NULL UNIQUE,
         subject_id INTEGER NOT NULL,
+        group_id INTEGER NOT NULL,
         title TEXT,
         date TEXT,
         FOREIGN KEY (subject_id) REFERENCES subjects (subject_id)
@@ -97,6 +108,15 @@ async def init_db(db: aiosqlite.Connection) -> None:
             ON DELETE CASCADE
             ON UPDATE CASCADE,
         FOREIGN KEY (type_id) REFERENCES work_types (work_type_id)
+            ON DELETE CASCADE
+            ON UPDATE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS homeworks (
+        id INTEGER PRIMARY KEY,
+        work_id INTEGER NOT NULL UNIQUE,
+        content TEXT NOT NULL DEFAULT '',
+        FOREIGN KEY (work_id) REFERENCES works (work_id)
             ON DELETE CASCADE
             ON UPDATE CASCADE
     );

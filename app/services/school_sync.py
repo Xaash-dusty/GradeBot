@@ -7,8 +7,9 @@ from aiogram import Bot
 from aiosqlite import Connection
 
 from app.api.dnevnik import (
-    get_lessons_and_works,
+    get_coursework,
     get_marks,
+    get_person_groups,
     get_persons,
     get_subjects,
     get_work_types,
@@ -16,8 +17,10 @@ from app.api.dnevnik import (
 from app.config import DNEVNIK_API_TOKEN
 from app.database.school.update import (
     UpdateMarksResult,
+    update_homeworks,
     update_lessons,
     update_marks,
+    update_person_groups,
     update_persons,
     update_subjects,
     update_work_types,
@@ -49,19 +52,24 @@ async def update_db(
             new_data = await asyncio.gather(
                 get_marks(session=session),
                 get_persons(session=session),
+                get_person_groups(session=session),
                 get_subjects(session=session),
                 get_work_types(session=session),
-                get_lessons_and_works(session=session),
+                get_coursework(session=session),
             )
 
-        marks, persons, subjects, work_types, lessons_and_works = new_data
+        marks, persons, person_groups, subjects, work_types, lessons_and_works = (
+            new_data
+        )
 
-        # Порядок важен, т.к. могут сломаться внешние ключи
+        # Порядок важен, т.к. иначе могут сломаться внешние ключи
         await update_persons(db=db, persons=persons)
+        await update_person_groups(db=db, person_groups=person_groups)
         await update_subjects(db=db, subjects=subjects)
         await update_lessons(db=db, lessons=lessons_and_works[0])
         await update_work_types(db=db, work_types=work_types)
         await update_works(db=db, works=lessons_and_works[1])
+        await update_homeworks(db=db, homeworks=lessons_and_works[2])
 
         marks_result: UpdateMarksResult = await update_marks(db=db, marks=marks)
         if marks_result.is_aborted:
@@ -119,9 +127,7 @@ async def periodic_update(
         is_start_ok, _ = await update_db(db=db, bot=bot, silent=True)
         if is_start_ok:
             break
-        logger.warning(
-            f"Первичная синхронизация не удалась, повтор через {10}с..."
-        )
+        logger.warning(f"Первичная синхронизация не удалась, повтор через {10}с...")
         await asyncio.sleep(10)
 
     await asyncio.sleep(interval)

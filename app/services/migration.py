@@ -17,7 +17,7 @@ async def run_migrations(db: Connection):
             PRAGMA foreign_keys=off;
             BEGIN TRANSACTION;
 
-            -- 1. Таблица users
+            -- Таблица users
             CREATE TABLE users_new (
                 id INTEGER PRIMARY KEY,
                 telegram_id INTEGER NOT NULL UNIQUE,
@@ -38,7 +38,7 @@ async def run_migrations(db: Connection):
             DROP TABLE users;
             ALTER TABLE users_new RENAME TO users;
 
-            -- 2. Таблица user_accounts
+            -- Таблица user_accounts
             CREATE TABLE user_accounts_new (
                 id INTEGER PRIMARY KEY,
                 telegram_id INTEGER NOT NULL UNIQUE,
@@ -55,7 +55,7 @@ async def run_migrations(db: Connection):
             DROP TABLE user_accounts;
             ALTER TABLE user_accounts_new RENAME TO user_accounts;
 
-            -- 3. Таблица bans
+            -- Таблица bans
             CREATE TABLE bans_new (
                 id INTEGER PRIMARY KEY,
                 telegram_id INTEGER NOT NULL UNIQUE,
@@ -70,7 +70,7 @@ async def run_migrations(db: Connection):
             DROP TABLE bans;
             ALTER TABLE bans_new RENAME TO bans;
 
-            -- 4. Таблица comments
+            -- Таблица comments
             CREATE TABLE comments_new (
                 id INTEGER PRIMARY KEY,
                 telegram_id INTEGER,

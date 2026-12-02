@@ -11,15 +11,20 @@ def main_works_menu():
     builder.row(
         InlineKeyboardButton(
             text="Мои работы",
-            callback_data=WorksMenu(is_class=False, do_edit=True).pack(),
+            callback_data=WorksMenu(is_class=False).pack(),
             style=ButtonStyle.SUCCESS,
         )
     )
     builder.row(
         InlineKeyboardButton(
             text="Работы класса",
-            callback_data=WorksMenu(is_class=True, do_edit=True).pack(),
-            style=ButtonStyle.PRIMARY,
+            callback_data=WorksMenu(is_class=True).pack(),
+            style=ButtonStyle.SUCCESS,
+        )
+    )
+    builder.row(
+        InlineKeyboardButton(
+            text="Домашнее задание", callback_data="homework", style=ButtonStyle.PRIMARY
         )
     )
     builder.row(
@@ -133,7 +138,7 @@ def personal_works_kb(page: int, total_pages: int, is_controls: bool):
     builder.row(
         InlineKeyboardButton(
             text="Меню моих работ",
-            callback_data=WorksMenu(is_class=False).pack(),
+            callback_data=WorksMenu(is_class=False, do_edit=False).pack(),
             style=ButtonStyle.DANGER,
         )
     )
@@ -243,8 +248,34 @@ def class_works_kb(page: int, total_pages: int, is_controls: bool):
     builder.row(
         InlineKeyboardButton(
             text="Меню работ класса",
-            callback_data=WorksMenu(is_class=True).pack(),
+            callback_data=WorksMenu(is_class=True, do_edit=False).pack(),
             style=ButtonStyle.DANGER,
+        )
+    )
+
+    return builder.as_markup()
+
+
+def homework_kb():
+    builder = InlineKeyboardBuilder()
+
+    builder.row(
+        InlineKeyboardButton(
+            text="Мои работы",
+            callback_data=WorksMenu(is_class=False).pack(),
+            style=ButtonStyle.SUCCESS,
+        )
+    )
+    builder.row(
+        InlineKeyboardButton(
+            text="Работы класса",
+            callback_data=WorksMenu(is_class=True).pack(),
+            style=ButtonStyle.PRIMARY,
+        )
+    )
+    builder.row(
+        InlineKeyboardButton(
+            text="Меню работ", callback_data="works_menu", style=ButtonStyle.DANGER
         )
     )
 

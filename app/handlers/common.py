@@ -39,6 +39,7 @@ async def cmd_help(message: Message, reply: ReplyFunc):
         "/class_final — сравнение четвертных оценок с классом\n\n"
         "📝 <b>Работы</b>\n"
         "/works — меню работ\n"
+        "/homework - домашнее задание\n"
         "/my_works — меню твоих работ\n"
         "/class_works — работы класса\n\n"
         "📘 <b>Предметы</b>\n"

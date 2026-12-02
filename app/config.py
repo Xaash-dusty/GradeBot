@@ -6,17 +6,17 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Проверка окружения Amvera
-IS_AMVERA = bool(os.getenv("AMVERA"))
-LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+IS_AMVERA: bool = bool(os.getenv("AMVERA"))
+LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
-PASSWORD_SALT = os.getenv("PASSWORD_SALT")
-ADMIN_ID = os.getenv("ADMIN_ID")
+PASSWORD_SALT: str = os.getenv("PASSWORD_SALT")
+ADMIN_ID: int = os.getenv("ADMIN_ID")
 
-BOT_TOKEN = os.getenv("BOT_TOKEN")
-DNEVNIK_API_TOKEN = os.getenv("DNEVNIK_API_TOKEN")
-GROUP = os.getenv("GROUP_ID")
-SCHOOL = os.getenv("SCHOOL_ID")
-EXCLUDED_SUBJECT_IDS = os.getenv("EXCLUDED_SUBJECT_IDS")
+BOT_TOKEN: str = os.getenv("BOT_TOKEN")
+DNEVNIK_API_TOKEN: str = os.getenv("DNEVNIK_API_TOKEN")
+GROUP: int = int(os.getenv("GROUP_ID"))
+SCHOOL: int = int(os.getenv("SCHOOL_ID"))
+EXCLUDED_SUBJECT_IDS: str = os.getenv("EXCLUDED_SUBJECT_IDS")
 
 if IS_AMVERA:
     DB_DIR = Path("/data/database.db")

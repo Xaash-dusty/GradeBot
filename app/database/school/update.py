@@ -13,6 +13,14 @@ async def update_persons(
     await db.commit()
 
 
+async def update_person_groups(
+    db: Connection, person_groups: list[tuple[int, int]]
+) -> None:
+    query = "INSERT OR IGNORE INTO person_groups (group_id, person_id) VALUES (?, ?)"
+    await db.executemany(query, person_groups)
+    await db.commit()
+
+
 async def update_subjects(db: Connection, subjects: list[tuple[int, str]]) -> None:
     query = "INSERT OR IGNORE INTO subjects (subject_id, name) VALUES (?, ?)"
     await db.executemany(query, subjects)
@@ -20,17 +28,19 @@ async def update_subjects(db: Connection, subjects: list[tuple[int, str]]) -> No
 
 
 async def update_lessons(
-    db: Connection, lessons: list[tuple[int, int, str, str]]
+    db: Connection, lessons: list[tuple[int, int, int, str, str]]
 ) -> None:
     query = """
-    INSERT INTO lessons (lesson_id, subject_id, title, date) VALUES (?, ?, ?, ?)
+    INSERT INTO lessons (lesson_id, subject_id, group_id, title, date) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT (lesson_id) DO UPDATE SET 
         subject_id = excluded.subject_id,
+        group_id = excluded.group_id,
         title = excluded.title,
         date = excluded.date
     WHERE lessons.title IS NOT excluded.title 
         OR lessons.date IS NOT excluded.date 
         OR lessons.subject_id IS NOT excluded.subject_id
+        OR lessons.group_id IS NOT excluded.group_id
     """
 
     await db.executemany(query, lessons)
@@ -64,6 +74,17 @@ async def update_works(db: Connection, works: list[tuple[int, int, int]]) -> Non
         OR works.type_id IS NOT excluded.type_id
     """
     await db.executemany(query, works)
+    await db.commit()
+
+
+async def update_homeworks(db: Connection, homeworks: list[tuple[int, str]]) -> None:
+    query = """
+    INSERT INTO homeworks (work_id, content) VALUES (?, ?)
+    ON CONFLICT (work_id) DO UPDATE SET
+        content = excluded.content
+    WHERE homeworks.content IS NOT excluded.content
+    """
+    await db.executemany(query, homeworks)
     await db.commit()
 
 
