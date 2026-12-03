@@ -8,7 +8,7 @@ from aiosqlite import Connection, Row
 
 from app.database.school.works import get_class_works, get_personal_works
 from app.keyboards.works import class_works_kb, personal_works_kb
-from app.utils.formatters import GRADE_BADGES, GRADE_LABELS
+from app.utils.formatters import GRADE_BADGES, GRADE_LABELS, WEEKDAYS_SHORT
 
 PERSONAL_WORKS_STATE_KEY = "personal_works_snapshot"
 PERSONAL_CONTROLS_STATE_KEY = "personal_controls_snapshot"
@@ -19,10 +19,24 @@ CLASS_CONTROLS_STATE_KEY = "class_controls_snapshot"
 CLASS_WORKS_PAGE_SIZE = 5
 
 
-def _format_header(title: str, page: int, total_pages: int) -> str:
-    msk_tz = timezone(timedelta(hours=3))
-    today = datetime.now(tz=msk_tz).strftime("%d.%m")
+def _format_date_str(date: str | datetime | None = None) -> str:
+    if isinstance(date, str):
+        dt = datetime.fromisoformat(date)
+    elif isinstance(date, datetime):
+        dt = date
+    else:
+        msk_tz = timezone(timedelta(hours=3))
+        dt = datetime.now(tz=msk_tz)
 
+    # isoweekday() дает 1..7 (Пн..Вс), а остаток от деления на 7 превращает 7 (Вс) в 0
+    day_index = str(dt.isoweekday() % 7)
+    day: str = WEEKDAYS_SHORT[day_index]
+    date_str: str = dt.strftime("%d.%m")
+
+    return f"<b>{date_str} ({day.lower()})</b>"
+
+
+def _format_header(title: str, page: int, total_pages: int) -> str:
     page_count = pag_explanation = ""
     if total_pages > 1:
         page_count = f"  <code>Стр. {page + 1}/{total_pages}</code>"
@@ -30,7 +44,7 @@ def _format_header(title: str, page: int, total_pages: int) -> str:
 
     return (
         f"📊 <b>{title}</b>{page_count}\n\n"
-        f"📅 <i>Сегодня: <b>{today}</b></i>\n"
+        f"📅 <i>Сегодня: {_format_date_str()}</i>\n"
         f"Работы отсортированы по дате" + pag_explanation
     )
 
@@ -75,7 +89,7 @@ def _render_personal_works_page(
     blocks: list[str] = []
 
     for work in page_works:
-        date: str = datetime.fromisoformat(work["date"]).strftime("%d.%m")
+        date: str = _format_date_str(work["date"])
         subject: str = html.escape(work["subject"])
         work_type: str = html.escape(work["type"])
         mark: int = work["mark"]
@@ -85,7 +99,7 @@ def _render_personal_works_page(
 
         note = "❗ " if weight > 1 else ""
         blocks.append(
-            f"{badge} <b>{mark}</b> | <b>{subject}</b> · <code>{date}</code>\n"
+            f"{badge} <b>{mark}</b> | <b>{subject}</b> · {date}\n"
             f"{note}Тип: <i>{work_type}</i> · Вес: <b>{work['weight']}</b>"
             f"{f'\nТема: {title}' if title else ''}"
         )
@@ -137,14 +151,14 @@ def _render_class_works_page(
     blocks: list[str] = []
 
     for work in page_works:
-        date = datetime.fromisoformat(work["date"]).strftime("%d.%m")
+        date = _format_date_str(work["date"])
         subject = html.escape(work["subject"])
         work_type: str = html.escape(work["type"])
         title: str | None = _format_title(work["title"])
         distribution: str = _format_marks_distribution(work)
 
         blocks.append(
-            f"<b>{subject}</b> · <code>{date}</code>\n"
+            f"<b>{subject}</b> · {date}\n"
             f"⭐ Ср. балл: <b>{work['wa_score']:.2f}</b> · Оценок: <b>{work['c_marks']}</b>\n"
             f"Тип: <i>{work_type}</i> · Вес: <b>{work['weight']}</b>"
             f"{f'\nТема: {title}' if title else ''}"
@@ -182,3 +196,25 @@ async def get_class_works_page(
         await state.update_data(**{key: works})
 
     return _render_class_works_page(works, page, is_controls)
+
+
+def get_homework_text(rows: list[Row]) -> str:
+    daily_hws: dict[str, list[tuple[str, str]]] = {}
+
+    for r in rows:
+        day_header: str = _format_date_str(r["date"])
+        if day_header not in daily_hws:
+            daily_hws[day_header] = []
+        daily_hws[day_header].append((r["subject"], r["homework"]))
+
+    blocks: list[str] = [
+        f"<b>📚 Домашнее задание</b>\n📅 Сегодня: {_format_date_str()}"
+    ]
+
+    for date_header, homeworks in daily_hws.items():
+        blocks.append(
+            f"{'=' * 20}\n{date_header}\n{'=' * 20}\n"
+            + "\n".join(f"• <i>{subj}</i> — {content}" for subj, content in homeworks)
+        )
+
+    return "\n\n".join(blocks)

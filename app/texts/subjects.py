@@ -5,7 +5,7 @@ from datetime import datetime
 from aiosqlite import Row
 
 from app.database.school.subjects import SubjectInfo
-from app.utils.formatters import pluralize
+from app.utils.formatters import WEEKDAYS_SHORT, pluralize
 
 
 def _format_student_names(rows: list[Row]) -> str:
@@ -219,15 +219,6 @@ def format_class_subject_marks(subject: str, rows: list[Row]) -> str:
 
 
 _WEEKDAYS_ORDER = {"1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5, "0": 6}
-_WEEKDAYS_SHORT = {
-    "1": "Пн",
-    "2": "Вт",
-    "3": "Ср",
-    "4": "Чт",
-    "5": "Пт",
-    "6": "Сб",
-    "0": "Вс",
-}
 
 
 def format_subject_overview(subject: str, info: SubjectInfo) -> str:
@@ -239,7 +230,7 @@ def format_subject_overview(subject: str, info: SubjectInfo) -> str:
     lesson_parts: list[str] = []
     if info.schedule:
         ordered_days = sorted(info.schedule, key=lambda d: _WEEKDAYS_ORDER.get(d, 99))
-        days_str = ", ".join(_WEEKDAYS_SHORT.get(d, d) for d in ordered_days)
+        days_str = ", ".join(WEEKDAYS_SHORT.get(d, d) for d in ordered_days)
         lesson_parts.append(f"📅 <b>Дни:</b> {days_str}")
 
     if total_lessons > 0:

@@ -1,6 +1,3 @@
-import html
-from datetime import datetime
-
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
@@ -9,6 +6,7 @@ from aiosqlite import Connection, Row
 from app.database.school.works import get_homeworks
 from app.keyboards.works import homework_kb
 from app.middlewares.smart_reply import ReplyFunc
+from app.texts.works import get_homework_text
 
 router = Router()
 
@@ -26,13 +24,6 @@ async def cmd_homeworks(
             await event.answer("Не удалось найти домашнее задание", show_alert=True)
         return
 
-    blocks: list[str] = ["<b>Домашнее задание</b>"]
-    for r in rows:
-        subject: str = html.escape(r["subject"])
-        hw: str = html.escape(r["homework"])
-        date: str = datetime.fromisoformat(r["date"]).strftime("%d.%m")
+    text: str = get_homework_text(rows)
 
-        if hw.strip().lower() not in ("", ".", "не задано", "не написано"):
-            blocks.append(f"<b>{subject}</b> — <i>{date}</i>\n📃 {hw}")
-
-    await reply("\n\n".join(blocks), markup=homework_kb())
+    await reply(text, markup=homework_kb())

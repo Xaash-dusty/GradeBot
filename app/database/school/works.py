@@ -67,13 +67,12 @@ async def get_homeworks(db: Connection, tg_id: int) -> list[Row]:
         LEFT JOIN raw_hw AS rh ON rh.lesson_id = l.lesson_id
         INNER JOIN subjects AS s ON s.subject_id = l.subject_id
         INNER JOIN own_groups AS og ON og.group_id = l.group_id
-    WHERE date(l.date) IN (
-        date('now', '+3 hours'),
+    WHERE date(l.date) BETWEEN
+        date('now', '+3 hours', '-1 day') AND
         CASE 
-            WHEN strftime('%w', 'now', '+3 hours') = '5' THEN date('now', '+3 hours', '+3 days')
-            ELSE date('now', '+3 hours', '+1 day')
+            WHEN strftime('%w', 'now', '+3 hours') IN ('5', '4') THEN date('now', '+3 hours', '+4 days')
+            ELSE date('now', '+3 hours', '+2 day')
         END
-    )
     """
     async with db.execute(query, (tg_id,)) as cursor:
         return await cursor.fetchall()

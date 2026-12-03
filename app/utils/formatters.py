@@ -3,6 +3,15 @@ from datetime import timedelta
 
 GRADE_BADGES = {5: "🟢", 4: "🟡", 3: "🟠", 2: "🔴", 1: "⚫"}
 GRADE_LABELS = {5: "Пятерок", 4: "Четверок", 3: "Троек", 2: "Двоек", 1: "Единиц"}
+WEEKDAYS_SHORT = {
+    "1": "Пн",
+    "2": "Вт",
+    "3": "Ср",
+    "4": "Чт",
+    "5": "Пт",
+    "6": "Сб",
+    "0": "Вс",
+}
 
 
 def pluralize(number: int, one: str, two: str, many: str) -> str:
