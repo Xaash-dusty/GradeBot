@@ -1,8 +1,22 @@
+import logging
 from dataclasses import dataclass
 
 from aiosqlite import Connection
 
+from app.config import EXCLUDED_SUBJECT_IDS
 from app.database.school.catalog import MarkNotification, get_marks_notification_info
+
+logger = logging.getLogger(__name__)
+
+if not EXCLUDED_SUBJECT_IDS:
+    excluded_ids = []
+    logger.warning("EXCLUDED_SUBJECT_IDS is not set, no subjects will be excluded")
+else:
+    excluded_ids: list[int] = [
+        int(id_str.strip())
+        for id_str in str(EXCLUDED_SUBJECT_IDS).split(",")
+        if id_str.strip()
+    ]
 
 
 async def update_persons(
@@ -22,8 +36,11 @@ async def update_person_groups(
 
 
 async def update_subjects(db: Connection, subjects: list[tuple[int, str]]) -> None:
+    filtered_subjects: list[tuple[int, str]] = [
+        s for s in subjects if s[0] not in excluded_ids
+    ]
     query = "INSERT OR IGNORE INTO subjects (subject_id, name) VALUES (?, ?)"
-    await db.executemany(query, subjects)
+    await db.executemany(query, filtered_subjects)
     await db.commit()
 
 

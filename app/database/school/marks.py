@@ -1,28 +1,8 @@
-import logging
-
 from aiosqlite import Connection, Row
-
-from app.config import EXCLUDED_SUBJECT_IDS
-
-logger = logging.getLogger(__name__)
-
-if not EXCLUDED_SUBJECT_IDS:
-    excluded_ids = []
-    logger.warning("EXCLUDED_SUBJECT_IDS is not set, no subjects will be excluded")
-else:
-    excluded_ids: list[str] = [
-        id_str.strip()
-        for id_str in str(EXCLUDED_SUBJECT_IDS).split(",")
-        if id_str.strip()
-    ]
 
 
 async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
-    placeholders: list[str] | None = (
-        ", ".join(["?"] * len(excluded_ids)) if excluded_ids else None
-    )
-
-    query = f"""
+    query = """
         SELECT 
             s.name AS subject, 
             GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks,
@@ -39,10 +19,9 @@ async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
                     LIMIT 1
                 )
         GROUP BY s.subject_id, s.name
-        {f"HAVING s.subject_id NOT IN ({placeholders})" if placeholders else ""}
         ORDER BY s.name
         """
-    async with db.execute(query, (tg_id, *excluded_ids)) as cursor:
+    async with db.execute(query, (tg_id,)) as cursor:
         rows = await cursor.fetchall()
 
     return rows
@@ -71,11 +50,7 @@ async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> li
 
 
 async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
-    placeholders: list[str] | None = (
-        ", ".join(["?"] * len(excluded_ids)) if excluded_ids else None
-    )
-
-    query = f"""
+    query = """
     WITH my_marks AS (
         SELECT l.subject_id, COUNT(*) AS quantity, AVG(m.value) AS avg_score,
             SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
@@ -90,11 +65,10 @@ async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
     SELECT s.name AS subject, quantity, avg_score, wa_score
     FROM subjects AS s
         LEFT JOIN my_marks AS mm ON mm.subject_id = s.subject_id
-    {f"WHERE s.subject_id NOT IN ({placeholders})" if placeholders else ""}
     ORDER BY s.name
     """
 
-    async with db.execute(query, (tg_id, *excluded_ids)) as cursor:
+    async with db.execute(query, (tg_id,)) as cursor:
         rows = await cursor.fetchall()
 
     return rows
@@ -173,12 +147,7 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
 
 
 async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
-    """Сравнивает личный балл со средним по всем оценкам класса."""
-    placeholders: list[str] | None = (
-        ", ".join(["?"] * len(excluded_ids)) if excluded_ids else None
-    )
-
-    query = f"""
+    query = """
     WITH class_marks AS (
         SELECT
             s.subject_id,
@@ -205,11 +174,10 @@ async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
     SELECT cm.subject, cm.class_avg, mm.my_avg
     FROM class_marks AS cm
         LEFT JOIN my_marks AS mm ON mm.subject_id = cm.subject_id
-    {f"WHERE cm.subject_id NOT IN ({placeholders})" if placeholders else ""}
     ORDER BY cm.subject
     """
 
-    async with db.execute(query, (tg_id, *excluded_ids)) as cursor:
+    async with db.execute(query, (tg_id,)) as cursor:
         rows = await cursor.fetchall()
 
     return rows

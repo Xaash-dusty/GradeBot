@@ -1,21 +1,6 @@
-import logging
 from dataclasses import dataclass
 
 from aiosqlite import Connection, Row
-
-from app.config import EXCLUDED_SUBJECT_IDS
-
-logger = logging.getLogger(__name__)
-
-if not EXCLUDED_SUBJECT_IDS:
-    excluded_ids = []
-    logger.warning("EXCLUDED_SUBJECT_IDS is not set, no subjects will be excluded")
-else:
-    excluded_ids: list[str] = [
-        id_str.strip()
-        for id_str in str(EXCLUDED_SUBJECT_IDS).split(",")
-        if id_str.strip()
-    ]
 
 
 async def _get_lesson_counts_and_days(db: Connection, subject: str) -> Row:
