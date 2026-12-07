@@ -43,7 +43,7 @@ class AuthMiddleware(BaseMiddleware):
         if isinstance(event, Message):
             await event.answer(
                 "У тебя нет аккаунта. Чтобы получить доступ к боту введи 8-значный пароль. У тебя есть 3 попытки\n"
-                "Если у тебя нет пароля, обратись ко мне @Xaash_dusty\n\n"
+                "Если у тебя нет пароля, пиши админу\n\n"
                 "Ожидаю пароль..."
             )
         elif isinstance(event, CallbackQuery):

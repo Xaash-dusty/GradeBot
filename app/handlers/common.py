@@ -56,6 +56,6 @@ async def cmd_help(message: Message, reply: ReplyFunc):
         "/help — эта справка\n"
         "/cancel — отменить текущее действие\n\n"
         "Если у тебя есть пожелания, остались вопросы или возникли проблемы — "
-        "Напиши мне @Xaash_dusty или оставь отзыв"
+        "Пиши админу или оставь отзыв"
     )
     await reply(text)

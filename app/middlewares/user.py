@@ -47,7 +47,7 @@ class UserCheckMiddleware(BaseMiddleware):
             cause: str = ban_info["cause"]
             date: str = ban_info["ban_date"]
 
-            text = f"❌ Вы забанены\nДата: {date}\nПричина: {cause}\n\bСвязаться со мной @Xaash_dusty"
+            text = f"❌ Вы забанены\nДата: {date}\nПричина: {cause}\n\nЕсли хочешь, пиши админу"
             if isinstance(event, Message):
                 await event.answer(text)
             elif isinstance(event, CallbackQuery):

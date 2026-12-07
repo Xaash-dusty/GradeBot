@@ -49,13 +49,13 @@ async def on_password(
                 )
             else:
                 await message.answer(
-                    "Ты забанен по причине превышение кол-ва попыток ввода пароля. Если хочешь жаловаться, то пожалуйста @Xaash_dusty"
+                    "Ты забанен по причине превышение кол-ва попыток ввода пароля. Если хочешь жаловаться, то пиши админу"
                 )
             return
 
         await message.answer(
             f"❌ Неверный пароль. Осталось попыток: {3 - current_attempt}. Попробуй еще раз\n"
-            "Если возникли трудности, то напиши мне @Xaash_dusty\n\n"
+            "Если возникли трудности, то пиши админу\n\n"
             "Ожидаю пароль..."
         )
         logger.warning(
@@ -67,7 +67,7 @@ async def on_password(
 
     if await has_person_account(db=db, person_id=person_id):
         await message.answer(
-            "Произошла какая-то ошибка. Такой аккаунт уже существует\n\nПопробуй еще раз или обратись ко мне @Xaash_dusty"
+            "Произошла какая-то ошибка. Такой аккаунт уже существует\n\nПопробуй еще раз или пиши админу"
         )
         logger.warning(
             "При попытке создать аккаунт, такой person_id оказался привязан к другому аккаунту\n"
@@ -79,7 +79,7 @@ async def on_password(
         await create_account(db=db, tg_id=user.id, person_id=person_id)
     except CreateAccountError:
         await message.answer(
-            "Не удалось создать аккаунт по неизвестной причине\n\nПопробуй еще раз или обратись ко мне @Xaash_dusty"
+            "Не удалось создать аккаунт по неизвестной причине\n\nПопробуй еще раз или пиши админу"
         )
     else:
         await notify_admin(
@@ -97,13 +97,13 @@ async def on_invalid_password(message: Message, state: FSMContext):
     if message.text is not None and message.text.startswith("/"):
         await message.answer(
             f"В данный момент команды недоступны. Сначала ты должен ввести пароль. Осталось попыток: {remains}\n"
-            "Если возникли трудности, то напиши мне @Xaash_dusty\n\n"
+            "Если возникли трудности, то пиши админу\n\n"
             "Ожидаю пароль..."
         )
         return
 
     await message.answer(
         f"Ты должен ввести 8-значный пароль. Осталось попыток: {remains}\n"
-        "Если возникли трудности, то напиши мне @Xaash_dusty\n\n"
+        "Если возникли трудности, то пиши админу\n\n"
         "Ожидаю пароль..."
     )

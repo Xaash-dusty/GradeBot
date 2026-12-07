@@ -30,8 +30,7 @@ class GetProfileDataMiddleware(BaseMiddleware):
             user_data: Row = await get_user_data(db=db, tg_id=user.id)
         except UserDataNotFound:
             text = (
-                "Произошла какая-то ошибка. Не удалось получить данные о твоем аккаунте\n"
-                "Связаться со мной @Xaash_dusty"
+                "Произошла какая-то ошибка. Не удалось получить данные о твоем аккаунте"
             )
 
             if isinstance(event, Message):
