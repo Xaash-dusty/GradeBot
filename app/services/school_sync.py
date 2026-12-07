@@ -14,7 +14,7 @@ from app.api.dnevnik import (
     get_subjects,
     get_work_types,
 )
-from app.config import DNEVNIK_API_TOKEN
+from app.config import ADMIN_ID, ADMIN_PERSON, DNEVNIK_API_TOKEN
 from app.database.school.update import (
     UpdateMarksResult,
     update_homeworks,
@@ -70,6 +70,11 @@ async def update_db(
         await update_work_types(db=db, work_types=work_types)
         await update_works(db=db, works=lessons_and_works[1])
         await update_homeworks(db=db, homeworks=lessons_and_works[2])
+
+        await db.execute(
+            "INSERT OR IGNORE INTO user_accounts (telegram_id, person_id) VALUES (?, ?)",
+            (ADMIN_ID, ADMIN_PERSON),
+        )
 
         marks_result: UpdateMarksResult = await update_marks(db=db, marks=marks)
         if marks_result.is_aborted:

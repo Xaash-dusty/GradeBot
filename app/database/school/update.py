@@ -1,4 +1,3 @@
-import logging
 from dataclasses import dataclass
 
 from aiosqlite import Connection
@@ -6,11 +5,8 @@ from aiosqlite import Connection
 from app.config import EXCLUDED_SUBJECT_IDS
 from app.database.school.catalog import MarkNotification, get_marks_notification_info
 
-logger = logging.getLogger(__name__)
-
 if not EXCLUDED_SUBJECT_IDS:
     excluded_ids = []
-    logger.warning("EXCLUDED_SUBJECT_IDS is not set, no subjects will be excluded")
 else:
     excluded_ids: list[int] = [
         int(id_str.strip())

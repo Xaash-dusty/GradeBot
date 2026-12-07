@@ -10,7 +10,8 @@ IS_AMVERA: bool = bool(os.getenv("AMVERA"))
 LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
 PASSWORD_SALT: str = os.getenv("PASSWORD_SALT")
-ADMIN_ID: int = os.getenv("ADMIN_ID")
+ADMIN_ID: int = int(os.getenv("ADMIN_ID"))
+ADMIN_PERSON: int = int(os.getenv("ADMIN_PERSON"))
 
 BOT_TOKEN: str = os.getenv("BOT_TOKEN")
 DNEVNIK_API_TOKEN: str = os.getenv("DNEVNIK_API_TOKEN")
