@@ -3,7 +3,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
 # Проверка окружения Amvera
 IS_AMVERA: bool = bool(os.getenv("AMVERA"))
