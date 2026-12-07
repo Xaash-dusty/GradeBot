@@ -27,6 +27,7 @@ from app.database.school.update import (
     update_works,
 )
 from app.notifications import deleted_mark_notify, new_mark_notify, notify_admin
+from app.services.pwd_population import populate_person_passwords
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +72,7 @@ async def update_db(
         await update_works(db=db, works=lessons_and_works[1])
         await update_homeworks(db=db, homeworks=lessons_and_works[2])
 
+        await populate_person_passwords(db=db)
         await db.execute(
             "INSERT OR IGNORE INTO user_accounts (telegram_id, person_id) VALUES (?, ?)",
             (ADMIN_ID, ADMIN_PERSON),

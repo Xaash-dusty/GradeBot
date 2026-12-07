@@ -3,7 +3,6 @@ import logging
 import aiosqlite
 
 from app.config import ADMIN_ID, PASSWORD_SALT
-from app.services.pwd_population import populate_person_passwords
 
 logger = logging.getLogger(__name__)
 
@@ -180,8 +179,6 @@ async def init_db(db: aiosqlite.Connection) -> None:
     await db.executemany("INSERT OR IGNORE INTO roles (name) VALUES (?)", roles_data)
     await db.execute("INSERT OR IGNORE INTO users (telegram_id, first_name) VALUES (?, ?)", (ADMIN_ID, ""))
     await db.execute("INSERT OR IGNORE INTO user_roles (telegram_id, role_id) VALUES (?, ?)", (ADMIN_ID, 1))
-
-    await populate_person_passwords(db=db)
 
     await db.commit()
 
