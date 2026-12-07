@@ -21,9 +21,11 @@ from app.keyboards.subjects import (
 )
 from app.middlewares.smart_reply import ReplyFunc
 from app.states.subject import SubjectState
-from app.texts.subjects import (
+from app.texts.subjects.marks_design import (
     format_class_subject_marks,
     format_personal_subject_marks,
+)
+from app.texts.subjects.overview_design import (
     format_subject_overview,
     format_subjects_leaderboard,
 )
