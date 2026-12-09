@@ -2,9 +2,13 @@ from dataclasses import dataclass
 
 from aiosqlite import Connection, Row
 
+from app.config import EXCLUDED_SUBJECT_IDS
+
+EXCLUDED_IDS: str = EXCLUDED_SUBJECT_IDS or "000"
+
 
 async def _get_lesson_counts_and_days(db: Connection, subject: str) -> Row:
-    query = """
+    query = f"""
     SELECT
         SUM(CASE WHEN l.date < datetime('now', '+3 hours', '-12 hours') THEN 1 ELSE 0 END) AS past_lessons,
         SUM(CASE WHEN l.date > datetime('now', '+3 hours', '-12 hours') THEN 1 ELSE 0 END) AS remaining_lessons,
@@ -12,7 +16,7 @@ async def _get_lesson_counts_and_days(db: Connection, subject: str) -> Row:
         GROUP_CONCAT(STRFTIME('%w', l.date), ' ') AS days
     FROM lessons AS l
         INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-    WHERE PY_LOWER(s.name) = ?
+    WHERE PY_LOWER(s.name) = ? AND s.subject_id NOT IN ({EXCLUDED_IDS})
     """
 
     async with db.execute(query, (subject,)) as cursor:
@@ -20,7 +24,7 @@ async def _get_lesson_counts_and_days(db: Connection, subject: str) -> Row:
 
 
 async def _get_last_work(db: Connection, tg_id: int, subject: str) -> Row:
-    query = """
+    query = f"""
     SELECT l.date, m.value AS mark, wt.weight, wt.title AS work_type, l.title
     FROM marks AS m
         INNER JOIN user_accounts AS ua ON ua.person_id = m.person_id
@@ -28,7 +32,7 @@ async def _get_last_work(db: Connection, tg_id: int, subject: str) -> Row:
         INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
         INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
         INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-    WHERE ua.telegram_id = ? AND PY_LOWER(s.name) = ?
+    WHERE ua.telegram_id = ? AND PY_LOWER(s.name) = ? AND s.subject_id NOT IN ({EXCLUDED_IDS})
         AND l.date < datetime('now', '+3 hours', '-12 hours')
     ORDER BY l.date DESC
     LIMIT 1
@@ -39,7 +43,7 @@ async def _get_last_work(db: Connection, tg_id: int, subject: str) -> Row:
 
 
 async def _get_grades_stat(db: Connection, tg_id: int, subject: str) -> Row:
-    query = """
+    query = f"""
     WITH i AS (SELECT ? AS me)
     SELECT
         COALESCE(SUM(CASE WHEN ua.telegram_id = i.me THEN 1 END), 0) AS my_marks_count,
@@ -57,7 +61,7 @@ async def _get_grades_stat(db: Connection, tg_id: int, subject: str) -> Row:
         INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
         INNER JOIN subjects AS s ON s.subject_id = l.subject_id
         LEFT JOIN user_accounts AS ua ON ua.person_id = m.person_id
-    WHERE PY_LOWER(s.name) = ?
+    WHERE PY_LOWER(s.name) = ? AND s.subject_id NOT IN ({EXCLUDED_IDS})
     """
 
     async with db.execute(query, (tg_id, subject)) as cursor:
@@ -65,7 +69,7 @@ async def _get_grades_stat(db: Connection, tg_id: int, subject: str) -> Row:
 
 
 async def _get_count_works(db: Connection, subject: str) -> Row:
-    query = """
+    query = f"""
     SELECT
         SUM(CASE WHEN wt.weight = 2 THEN 1 END) AS idp_works,
         SUM(CASE WHEN wt.weight = 3 THEN 1 END) AS ctl_works
@@ -74,6 +78,7 @@ async def _get_count_works(db: Connection, subject: str) -> Row:
         INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
         INNER JOIN subjects AS s ON s.subject_id = l.subject_id
     WHERE wt.weight > 1 AND PY_LOWER(s.name) = ? AND l.date < date('now', '+3 hours')
+        AND s.subject_id NOT IN ({EXCLUDED_IDS})
     """
 
     async with db.execute(query, (subject,)) as cursor:
@@ -81,7 +86,7 @@ async def _get_count_works(db: Connection, subject: str) -> Row:
 
 
 async def _get_wa_grades_stat(db: Connection, tg_id: int, subject: str) -> Row:
-    query = """
+    query = f"""
     WITH personal_wa AS (
         SELECT
             p.name, SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score,
@@ -95,7 +100,7 @@ async def _get_wa_grades_stat(db: Connection, tg_id: int, subject: str) -> Row:
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
             LEFT JOIN user_accounts AS ua ON ua.person_id = m.person_id
             LEFT JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
-        WHERE PY_LOWER(s.name) = ?
+        WHERE PY_LOWER(s.name) = ? AND s.subject_id NOT IN ({EXCLUDED_IDS})
         GROUP BY m.person_id
         ORDER BY wa_score DESC
     ), extreme_wa AS (
@@ -125,10 +130,9 @@ async def _get_wa_grades_stat(db: Connection, tg_id: int, subject: str) -> Row:
 
 
 async def _get_place_in_top(db: Connection, subject: str) -> Row | None:
-    # TODO Может убрать OVER()
-    query = """
+    query = f"""
     WITH subjects_top AS (
-        SELECT s.name AS subject,
+        SELECT s.name, s.subject_id,
             ROW_NUMBER() OVER (ORDER BY SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) DESC) AS place,
             COUNT(*) OVER () AS subject_counts
         FROM subjects AS s
@@ -137,10 +141,11 @@ async def _get_place_in_top(db: Connection, subject: str) -> Row | None:
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN marks AS m ON m.work_id = w.work_id
         GROUP BY s.subject_id
+        HAVING s.subject_id NOT IN ({EXCLUDED_IDS})
     )
     SELECT place, subject_counts
-    FROM subjects_top
-    WHERE PY_LOWER(subject) = ?
+    FROM subjects_top AS st
+    WHERE PY_LOWER(st.name) = ? AND st.subject_id NOT IN ({EXCLUDED_IDS})
     """
 
     async with db.execute(query, (subject,)) as cursor:
@@ -227,7 +232,7 @@ async def get_subject_info(db: Connection, tg_id: int, subject: str) -> SubjectI
 
 
 async def get_subjects_leaderboard(db: Connection) -> list[Row]:
-    query = """
+    query = f"""
     SELECT
         s.name AS subject,
         SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_grade,
@@ -238,6 +243,7 @@ async def get_subjects_leaderboard(db: Connection) -> list[Row]:
         INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
         INNER JOIN marks AS m ON m.work_id = w.work_id
     GROUP BY s.subject_id, s.name
+    HAVING s.subject_id NOT IN ({EXCLUDED_IDS})
     ORDER BY wa_grade DESC, marks_count DESC, s.name ASC
     """
 

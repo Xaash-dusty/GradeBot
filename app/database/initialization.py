@@ -178,6 +178,7 @@ async def init_db(db: aiosqlite.Connection) -> None:
     roles_data = [("admin",), ("moder",), ("user",), ("guest",)]
     await db.executemany("INSERT OR IGNORE INTO roles (name) VALUES (?)", roles_data)
     await db.execute("INSERT OR IGNORE INTO users (telegram_id, first_name) VALUES (?, ?)", (ADMIN_ID, ""))
+    await db.execute("INSERT OR IGNORE INTO user_anon (telegram_id) VALUES (?)", (ADMIN_ID,))
     await db.execute("INSERT OR IGNORE INTO user_roles (telegram_id, role_id) VALUES (?, ?)", (ADMIN_ID, 1))
 
     await db.commit()

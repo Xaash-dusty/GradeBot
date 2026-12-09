@@ -2,16 +2,22 @@ from dataclasses import dataclass
 
 from aiosqlite import Connection, Row
 
+from app.config import EXCLUDED_SUBJECT_IDS
+
+EXCLUDED_IDS: str = EXCLUDED_SUBJECT_IDS or "000"
+
 
 async def get_subjects(db: Connection) -> list[Row]:
-    async with db.execute("SELECT name AS subject FROM subjects") as cursor:
+    async with db.execute(
+        f"SELECT name AS subject FROM subjects WHERE subject_id NOT IN ({EXCLUDED_IDS})"
+    ) as cursor:
         rows = await cursor.fetchall()
 
     return rows
 
 
 async def get_subject_by_id(db: Connection, subject_id: int) -> str | None:
-    query = "SELECT name FROM subjects WHERE subject_id = ? LIMIT 1"
+    query = f"SELECT name FROM subjects WHERE subject_id = ? AND subject_id NOT IN ({EXCLUDED_IDS}) LIMIT 1"
     async with db.execute(query, (subject_id,)) as cursor:
         row = await cursor.fetchone()
 
@@ -21,7 +27,7 @@ async def get_subject_by_id(db: Connection, subject_id: int) -> str | None:
 async def get_canonical_subject_row(db: Connection, subject: str) -> Row | None:
     query = (
         "SELECT subject_id, name FROM subjects "
-        "WHERE PY_LOWER(name) || ' ' LIKE ? || ' %' LIMIT 1"
+        f"WHERE PY_LOWER(name) || ' ' LIKE ? || ' %' AND subject_id NOT IN ({EXCLUDED_IDS}) LIMIT 1"
     )
     async with db.execute(query, (subject.strip().lower(),)) as cursor:
         return await cursor.fetchone()

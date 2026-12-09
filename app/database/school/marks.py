@@ -1,8 +1,12 @@
 from aiosqlite import Connection, Row
 
+from app.config import EXCLUDED_SUBJECT_IDS
+
+EXCLUDED_IDS: str = EXCLUDED_SUBJECT_IDS or "000"
+
 
 async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
-    query = """
+    query = f"""
         SELECT 
             s.name AS subject, 
             GROUP_CONCAT(m.value, ' ' ORDER BY l.date, m.mark_id) AS marks,
@@ -18,6 +22,7 @@ async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
                     WHERE telegram_id = ? 
                     LIMIT 1
                 )
+            WHERE s.subject_id NOT IN ({EXCLUDED_IDS})
         GROUP BY s.subject_id, s.name
         ORDER BY s.name
         """
@@ -28,7 +33,7 @@ async def get_user_marks(db: Connection, tg_id: int) -> list[Row]:
 
 
 async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> list[Row]:
-    query = """
+    query = f"""
         SELECT 
             s.name AS subject, 
             m.value AS mark, 
@@ -42,7 +47,7 @@ async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> li
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN lessons AS l ON l.lesson_id = w.lesson_id
             INNER JOIN subjects AS s ON s.subject_id = l.subject_id
-        WHERE ua.telegram_id = ? AND PY_LOWER(s.name) = ?
+        WHERE ua.telegram_id = ? AND PY_LOWER(s.name) = ? AND s.subject_id NOT IN ({EXCLUDED_IDS})
         ORDER BY l.date DESC, m.mark_id DESC
     """
     async with db.execute(query, (tg_id, subject.lower())) as cursor:
@@ -50,7 +55,7 @@ async def get_user_subject_marks(db: Connection, tg_id: int, subject: str) -> li
 
 
 async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
-    query = """
+    query = f"""
     WITH my_marks AS (
         SELECT l.subject_id, COUNT(*) AS quantity, AVG(m.value) AS avg_score,
             SUM(m.value * wt.weight) * 1.0 / SUM(wt.weight) AS wa_score
@@ -65,6 +70,7 @@ async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
     SELECT s.name AS subject, quantity, avg_score, wa_score
     FROM subjects AS s
         LEFT JOIN my_marks AS mm ON mm.subject_id = s.subject_id
+    WHERE s.subject_id NOT IN ({EXCLUDED_IDS})
     ORDER BY s.name
     """
 
@@ -75,7 +81,7 @@ async def get_user_final(db: Connection, tg_id: int) -> list[Row]:
 
 
 async def get_class_marks(db: Connection) -> list[Row]:
-    query = """
+    query = f"""
         WITH anon_order AS (
             SELECT
                 p.person_id,
@@ -104,10 +110,11 @@ async def get_class_marks(db: Connection) -> list[Row]:
             INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
             LEFT JOIN anon_order AS ao ON ao.person_id = p.person_id
         GROUP BY p.person_id, s.subject_id
+        HAVING s.subject_id NOT IN ({EXCLUDED_IDS})
         ORDER BY 
             CASE WHEN uan.is_anon = 0 THEN 0 ELSE 1 END,
             CASE WHEN uan.is_anon = 0 THEN p.person_id ELSE ro END,
-            subject
+            s.name
         """
     async with db.execute(query) as cursor:
         rows = await cursor.fetchall()
@@ -116,7 +123,7 @@ async def get_class_marks(db: Connection) -> list[Row]:
 
 
 async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
-    query = """
+    query = f"""
         SELECT
             CASE uan.is_anon
                 WHEN 0 THEN p.name
@@ -135,7 +142,7 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
             INNER JOIN work_types AS wt ON wt.work_type_id = w.type_id
             INNER JOIN user_accounts AS ua ON ua.person_id = p.person_id
             INNER JOIN user_anon AS uan ON uan.telegram_id = ua.telegram_id
-        WHERE PY_LOWER(s.name) = ?
+        WHERE PY_LOWER(s.name) = ? AND s.subject_id NOT IN ({EXCLUDED_IDS})
         GROUP BY p.person_id
         ORDER BY 
             uan.is_anon ASC,
@@ -147,7 +154,7 @@ async def get_class_subject_marks(db: Connection, subject: str) -> list[Row]:
 
 
 async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
-    query = """
+    query = f"""
     WITH class_marks AS (
         SELECT
             s.subject_id,
@@ -174,6 +181,7 @@ async def get_class_final(db: Connection, tg_id: int) -> list[Row]:
     SELECT cm.subject, cm.class_avg, mm.my_avg
     FROM class_marks AS cm
         LEFT JOIN my_marks AS mm ON mm.subject_id = cm.subject_id
+    WHERE cm.subject_id NOT IN ({EXCLUDED_IDS})
     ORDER BY cm.subject
     """
 
