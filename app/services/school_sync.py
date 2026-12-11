@@ -77,6 +77,7 @@ async def update_db(
             "INSERT OR IGNORE INTO user_accounts (telegram_id, person_id) VALUES (?, ?)",
             (ADMIN_ID, ADMIN_PERSON),
         )
+        await db.execute("INSERT OR IGNORE INTO user_anon (telegram_id) VALUES (?)", (ADMIN_ID,))
 
         marks_result: UpdateMarksResult = await update_marks(db=db, marks=marks)
         if marks_result.is_aborted:
